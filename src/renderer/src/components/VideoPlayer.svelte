@@ -191,11 +191,11 @@
       aria-label={playing ? m.video_player_pause() : m.video_player_play()}
       title={playing ? m.video_player_pause() : m.video_player_play()}
     >
-      {#if playing}<Pause size={13} fill="currentColor" aria-hidden="true" />{:else}<Play
-          size={13}
-          fill="currentColor"
-          aria-hidden="true"
-        />{/if}
+      {#if playing}
+        <Pause size={13} fill="currentColor" aria-hidden="true" />
+      {:else}
+        <Play size={13} fill="currentColor" aria-hidden="true" />
+      {/if}
     </button>
     <input
       class="player-range seek-range"
@@ -217,8 +217,10 @@
       aria-label={m.video_player_time_aria({
         current: formatDuration(currentTime),
         duration: formatDuration(duration),
-      })}>{formatDuration(currentTime)} / {formatDuration(duration)}</span
+      })}
     >
+      {formatDuration(currentTime)} / {formatDuration(duration)}
+    </span>
     <button
       class="player-button"
       type="button"
@@ -226,10 +228,11 @@
       aria-label={muted ? m.video_player_unmute() : m.video_player_mute()}
       title={muted ? m.video_player_unmute() : m.video_player_mute()}
     >
-      {#if muted || volume === 0}<VolumeX size={14} aria-hidden="true" />{:else}<Volume2
-          size={14}
-          aria-hidden="true"
-        />{/if}
+      {#if muted || volume === 0}
+        <VolumeX size={14} aria-hidden="true" />
+      {:else}
+        <Volume2 size={14} aria-hidden="true" />
+      {/if}
     </button>
     <input
       class="player-range volume-range"
@@ -249,10 +252,11 @@
       aria-label={fullscreen ? m.video_player_exit_fullscreen() : m.video_player_fullscreen()}
       title={fullscreen ? m.video_player_exit_fullscreen() : m.video_player_fullscreen()}
     >
-      {#if fullscreen}<Minimize size={13} aria-hidden="true" />{:else}<Maximize
-          size={13}
-          aria-hidden="true"
-        />{/if}
+      {#if fullscreen}
+        <Minimize size={13} aria-hidden="true" />
+      {:else}
+        <Maximize size={13} aria-hidden="true" />
+      {/if}
     </button>
   </div>
 </div>

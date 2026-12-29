@@ -38,6 +38,7 @@
   import { m } from "../../../shared/paraglide/messages.js";
   import { formatDuration } from "../lib/duration";
   import { createGalleryInput } from "../lib/gallery/input";
+  import { arrowTarget } from "../lib/gallery/keyboard-navigation";
   import { buildLayout } from "../lib/gallery/layout";
   import { marqueeHitIds, type ContentRect } from "../lib/gallery/marquee";
   import { GalleryMediaLifecycle } from "../lib/gallery/media-lifecycle.svelte";
@@ -204,6 +205,12 @@
     onselect: (index, modifiers) => onselect(index, modifiers),
     onfilemenu: (index) => onfilemenu(index),
     onfiledrag: (index, isCurrent) => onfiledrag(index, isCurrent),
+    onarrow: (index, key, extend) => {
+      const target = arrowTarget(layout, index, key);
+      if (target === null) return;
+      onselect(target, { toggle: false, extend });
+      void focusIndex(target);
+    },
     onclear: () => onclear(),
     onmarqueestart: (modifiers) => onmarqueestart(modifiers),
     onmarqueechange: (ids) => onmarqueechange(ids),
@@ -586,10 +593,28 @@
     anchor = { kind: "item", id: item.id, progress: (scrollTop - position.y) / position.height };
   }
 
-  /** Scrolls to the top of the search section with this key. */
-  export function scrollToSection(key: string): void {
-    const section = layout.dividers.find((divider) => divider.key === key);
-    if (section) scrollTo(section.y);
+  /** Moves keyboard focus to the tile at `index`, scrolling just far enough to show all of it. */
+  export async function focusIndex(index: number): Promise<void> {
+    const position = layout.positions[index];
+    const id = items[index]?.id;
+    if (!viewport || !position || id === undefined) return;
+    const bottom = position.y + position.height;
+    if (position.y < viewport.scrollTop) scrollTo(position.y);
+    else if (bottom > viewport.scrollTop + viewportHeight) scrollTo(bottom - viewportHeight);
+    // The tile may only join the pool once the scroll above has been applied.
+    await tick();
+    viewport
+      ?.querySelector<HTMLElement>(`[data-gallery-item-id="${CSS.escape(id)}"]`)
+      ?.focus({ preventScroll: true });
+  }
+
+  /** Focuses the first selected tile, or the first one on screen when none is selected. */
+  export function focusCurrent(): void {
+    const selected = selectedIds.size ? items.findIndex((item) => selectedIds.has(item.id)) : -1;
+    const index = selected >= 0 ? selected : layout.positions.findIndex(({ y }) => y >= scrollTop);
+    if (index < 0) return;
+    onselect(index, { toggle: false, extend: false });
+    void focusIndex(index);
   }
 
   function updatePool(
@@ -834,8 +859,10 @@
           ? m.virtual_gallery_match_kind_visual()
           : m.virtual_gallery_match_kind_text(),
       score: match.similarity,
-    })}>{match.similarity.toFixed(3)}</span
+    })}
   >
+    {match.similarity.toFixed(3)}
+  </span>
 {/snippet}
 
 <svelte:window
@@ -932,44 +959,47 @@
             <button
               class="preview-audio"
               type="button"
-              title={previewMuted
-                ? m.virtual_gallery_unmute_preview()
-                : m.virtual_gallery_mute_preview()}
-              aria-label={previewMuted
-                ? m.virtual_gallery_unmute_preview()
-                : m.virtual_gallery_mute_preview()}
+              title={
+                previewMuted ? m.virtual_gallery_unmute_preview() : m.virtual_gallery_mute_preview()
+              }
+              aria-label={
+                previewMuted ? m.virtual_gallery_unmute_preview() : m.virtual_gallery_mute_preview()
+              }
               onclick={(event) => {
                 event.stopPropagation();
                 previewMuted = !previewMuted;
               }}
               onkeydown={(event) => event.stopPropagation()}
             >
-              {#if previewMuted}<VolumeX size={13} aria-hidden="true" />{:else}<Volume2
-                  size={13}
-                  aria-hidden="true"
-                />{/if}
+              {#if previewMuted}
+                <VolumeX size={13} aria-hidden="true" />
+              {:else}
+                <Volume2 size={13} aria-hidden="true" />
+              {/if}
             </button>
           {/if}
           {#if previewVideoId !== tile.itemId}
             <span
               class="media-badge"
               class:has-match={matchingFrameAvailable}
-              title={matchingFrameAvailable && tile.matchTimestampMs !== undefined
-                ? m.virtual_gallery_matched_frame_tooltip({
-                    match_time: matchTime(tile.matchTimestampMs),
-                    duration: videoDuration(tile.durationMs),
-                  })
-                : m.virtual_gallery_video_tooltip()}
+              title={
+                matchingFrameAvailable && tile.matchTimestampMs !== undefined
+                  ? m.virtual_gallery_matched_frame_tooltip({
+                      match_time: matchTime(tile.matchTimestampMs),
+                      duration: videoDuration(tile.durationMs),
+                    })
+                  : m.virtual_gallery_video_tooltip()
+              }
             >
               {#if matchingFrameAvailable && tile.matchTimestampMs !== undefined}
-                <span class="media-badge-match"
-                  >{m.virtual_gallery_match_badge({
+                <span class="media-badge-match">
+                  {m.virtual_gallery_match_badge({
                     match_time: matchTime(tile.matchTimestampMs),
-                  })}</span
-                >
-                <span class="media-badge-length"
-                  ><Video size={10} aria-hidden="true" />{videoDuration(tile.durationMs)}</span
-                >
+                  })}
+                </span>
+                <span class="media-badge-length">
+                  <Video size={10} aria-hidden="true" />{videoDuration(tile.durationMs)}
+                </span>
               {:else}
                 <Video size={11} aria-hidden="true" />{videoDuration(tile.durationMs)}
               {/if}
@@ -1001,9 +1031,9 @@
         title={divider.status}
         style:top={`${divider.y}px`}
         style:height={`${divider.height}px`}
-        style:padding-inline={divider.key
-          ? `${layoutOptions.padding ?? layoutDefaults.padding}px`
-          : undefined}
+        style:padding-inline={
+          divider.key ? `${layoutOptions.padding ?? layoutDefaults.padding}px` : undefined
+        }
       >
         {#if divider.key}
           <!-- A press on the header is not a background press: it must not start a marquee or
@@ -1012,9 +1042,11 @@
             class="section-toggle"
             type="button"
             aria-expanded={!divider.collapsed}
-            aria-label={divider.collapsed
-              ? m.virtual_gallery_expand_section_aria({ label: divider.label })
-              : m.virtual_gallery_collapse_section_aria({ label: divider.label })}
+            aria-label={
+              divider.collapsed
+                ? m.virtual_gallery_expand_section_aria({ label: divider.label })
+                : m.virtual_gallery_collapse_section_aria({ label: divider.label })
+            }
             onpointerdown={(event) => event.stopPropagation()}
             onpointerup={(event) => event.stopPropagation()}
             onclick={() => {

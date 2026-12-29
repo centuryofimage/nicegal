@@ -29,6 +29,7 @@ for (const scenario of [
       updateStops: 0,
       deferrals: 0,
       installs: 0,
+      installerStarted: Promise.withResolvers<boolean>(),
       relaunches: 0,
       requestRestart: (): void => {
         throw new Error("Update restart handler not attached");
@@ -117,7 +118,7 @@ for (const scenario of [
         "export const HIDDEN_LAUNCH_ARG = '--hidden'; export class TrayController { attach() {} setOptions() {} hide() {} show() {} }",
       "./updates": `export function startUpdates(_trusted, requestRestart) { const s = globalThis.__shutdownMocks.state; s.requestRestart = requestRestart; return {
       stop() { s.updateStops++; }, deferInstallation() { s.deferrals++; },
-      installAndRestart() { s.installs++; return true; }
+      installAndRestart() { s.installs++; return s.installerStarted.promise; }
     }; }`,
     };
     const vite = await createServer({
@@ -199,6 +200,12 @@ for (const scenario of [
       "a language restart cannot relaunch before the backend exits",
     );
     stopped.resolve();
+    if (restartForUpdate) {
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(state.installs, 1);
+      assert.equal(state.quits, 1, "the app cannot quit before the installer starts");
+      state.installerStarted.resolve(true);
+    }
     await finishedQuit.promise;
     assert.equal(state.starts, 1, "fallback must not respawn while the app is quitting");
     assert.equal(state.updateStops, 1);

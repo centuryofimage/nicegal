@@ -2,13 +2,17 @@ import type { TLSSocket } from "node:tls";
 
 import assert from "node:assert/strict";
 import { X509Certificate } from "node:crypto";
+import { once } from "node:events";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { request as httpRequest } from "node:http";
 import { connect } from "node:http2";
-import { createServer as createNetServer } from "node:net";
+import { connect as netConnect, createServer as createNetServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Duplex } from "node:stream";
 import { after, test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
+import { connect as tlsConnect } from "node:tls";
 import { createServer } from "vite";
 
 const vite = await createServer({
@@ -33,6 +37,7 @@ const vite = await createServer({
 after(() => vite.close());
 const { handleRemotableIpc, handleTrustedIpc } = await vite.ssrLoadModule("/src/main/ipc.ts");
 const { RemoteAccess } = await vite.ssrLoadModule("/src/main/remote/remote-access.ts");
+const { loadCertificate } = await vite.ssrLoadModule("/src/main/remote/remote-certificate.ts");
 const { RemoteServer } = await vite.ssrLoadModule("/src/main/remote/remote-server.ts");
 
 const CLIENT = "11111111-2222-4333-8444-555555555555";
@@ -122,6 +127,72 @@ test(
     assert.equal(upstreamSignal!.aborted, true);
   },
 );
+
+for (const secure of [false, true]) {
+  test(
+    `client connection resets are contained over ${secure ? "HTTPS" : "HTTP"}`,
+    { timeout: 10_000 },
+    async (t) => {
+      const uncaught: Error[] = [];
+      const onUncaught = (error: Error): void => void uncaught.push(error);
+      process.on("uncaughtException", onUncaught);
+      t.after(() => process.off("uncaughtException", onUncaught));
+      const directory = await mkdtemp(join(tmpdir(), "nicegal-remote-reset-"));
+      t.after(() => rm(directory, { recursive: true, force: true }));
+      const tls = secure ? await loadCertificate(join(directory, "certificate.json"), []) : null;
+      const server = new RemoteServer(
+        {
+          authenticate: () => null,
+          pair: () => ({ error: "unused" }),
+          rendererDirectory: "unused",
+          iconPath: "unused",
+          devRendererUrl: null,
+          onConnectionsChanged() {
+            /* No event streams in this test. */
+          },
+          getThumbnails: () => null,
+          getCatalog: () => null,
+        },
+        tls,
+      );
+      const port = await freePort();
+      await server.listen(port);
+      t.after(() => server.close());
+
+      // Nothing sent (a browser's speculative connection), a partial HTTP request, and a partial
+      // TLS record.
+      for (const bytes of [null, Buffer.from("GET / HT"), Buffer.from([0x16, 3, 1, 2, 0, 1])]) {
+        const socket = netConnect(port, "127.0.0.1");
+        await once(socket, "connect");
+        if (bytes) socket.write(bytes);
+        await delay(50);
+        socket.resetAndDestroy();
+        await delay(50);
+      }
+      // An established connection, as when a phone sleeps or changes network.
+      const socket = netConnect(port, "127.0.0.1");
+      await once(socket, "connect");
+      if (secure) {
+        // Through a wrapper, so the raw socket keeps its handle and can still be reset.
+        const session = tlsConnect({
+          socket: Duplex.from({ readable: socket, writable: socket }),
+          rejectUnauthorized: false,
+        });
+        session.on("error", () => undefined);
+        await once(session, "secureConnect");
+      } else {
+        socket.write("GET /pair HTTP/1.1\r\nHost: localhost\r\n\r\n");
+        await once(socket, "data");
+      }
+      socket.resetAndDestroy();
+      await delay(50);
+      assert.deepEqual(uncaught, []);
+
+      const alive = await fetch(`http://127.0.0.1:${port}/pair`, { redirect: "manual" });
+      assert.equal(alive.status, secure ? 308 : 200);
+    },
+  );
+}
 
 test("remote access pairs, authenticates, serves calls, events and media, and revokes", async () => {
   const directory = await mkdtemp(join(tmpdir(), "nicegal-remote-"));

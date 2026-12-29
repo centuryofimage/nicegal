@@ -76,24 +76,29 @@
     <p id="update-dialog-description">{body}</p>
     {#if notes.length > 0}
       <ul class="update-notes" aria-label={m.update_dialog_changes_aria()}>
-        {#each notes as note, index (index)}<li>
-            {#each note as segment, part (part)}{#if segment.href}<a
-                  href={segment.href}
-                  onclick={openLink}>{segment.text}</a
-                >{:else}{segment.text}{/if}{/each}
-          </li>{/each}
+        {#each notes as note, index (index)}
+          <li>
+            {#each note as segment, part (part)}
+              {#if segment.href}
+                <a href={segment.href} onclick={openLink}>{segment.text}</a>
+              {:else}
+                {segment.text}
+              {/if}
+            {/each}
+          </li>
+        {/each}
       </ul>
     {/if}
     {#if error}<p class="dialog-error" role="alert">{error}</p>{/if}
     <footer class="dialog-footer">
-      <button class="ui-button ui-button-compact" onclick={openNotes} disabled={restarting}
-        >{installReady
+      <button class="ui-button ui-button-compact" onclick={openNotes} disabled={restarting}>
+        {installReady
           ? m.update_dialog_release_notes_button()
-          : m.update_dialog_open_release_page_button()}</button
-      >
-      <button class="ui-button ui-button-compact" onclick={onclose} disabled={restarting}
-        >{m.update_dialog_later_button()}</button
-      >
+          : m.update_dialog_open_release_page_button()}
+      </button>
+      <button class="ui-button ui-button-compact" onclick={onclose} disabled={restarting}>
+        {m.update_dialog_later_button()}
+      </button>
       {#if installReady}
         <button
           class="ui-button ui-button-compact ui-button-primary"

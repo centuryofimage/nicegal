@@ -61,6 +61,8 @@ export const IPC_ACCESS = {
   [IPC_CHANNELS.native.openLicenseInformation]: "window",
   [IPC_CHANNELS.native.chooseDirectory]: "window",
   [IPC_CHANNELS.native.chooseVisualSearchImage]: "window",
+  // Fetches any address the PC can reach, so paired browsers may not ask for it.
+  [IPC_CHANNELS.native.downloadImage]: "window",
   [IPC_CHANNELS.native.showFileContextMenu]: "window",
   [IPC_CHANNELS.native.showFolderContextMenu]: "window",
   [IPC_CHANNELS.native.prepareFileDrag]: "window",

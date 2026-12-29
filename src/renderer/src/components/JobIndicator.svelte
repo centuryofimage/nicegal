@@ -168,12 +168,12 @@
         <strong>{issueLabel}</strong>
         <p>{issueMessage}</p>
         <div class="job-actions">
-          <button class="ui-button" onclick={() => (reviewingErrors = true)}
-            >{m.job_indicator_review_errors()}</button
-          >
-          {#if !running}<button class="ui-button" onclick={ondismiss}
-              >{m.job_indicator_dismiss_job()}</button
-            >{/if}
+          <button class="ui-button" onclick={() => (reviewingErrors = true)}>
+            {m.job_indicator_review_errors()}
+          </button>
+          {#if !running}
+            <button class="ui-button" onclick={ondismiss}>{m.job_indicator_dismiss_job()}</button>
+          {/if}
         </div>
       </section>
     {:else if job.status === "failed"}

@@ -248,13 +248,17 @@
       <button
         class="ui-button ui-button-compact"
         onclick={() => void scan()}
-        disabled={!ready || saving}>{m.common_rescan_library()}</button
+        disabled={!ready || saving}
       >
+        {m.common_rescan_library()}
+      </button>
       <button
         class="ui-button ui-button-compact"
         onclick={() => void scan({ retryFailed: true })}
-        disabled={!ready || saving}>{m.library_editor_retry_failed()}</button
+        disabled={!ready || saving}
       >
+        {m.library_editor_retry_failed()}
+      </button>
     </div>
   {/if}
 
@@ -290,18 +294,24 @@
                 <button
                   class="ui-button ui-button-compact"
                   onclick={() => void scan({ pendingOnly: true })}
-                  disabled={!ready}>{m.library_editor_retry()}</button
+                  disabled={!ready}
                 >
+                  {m.library_editor_retry()}
+                </button>
               {/if}
               <button
                 class="folder-remove"
                 aria-label={m.library_editor_remove_folder_label({ path })}
-                title={include.length === 1
-                  ? m.library_editor_remove_last_folder_title()
-                  : m.library_editor_remove_folder_title()}
+                title={
+                  include.length === 1
+                    ? m.library_editor_remove_last_folder_title()
+                    : m.library_editor_remove_folder_title()
+                }
                 disabled={include.length === 1}
-                onclick={() => (removingFolder = path)}><X size={14} aria-hidden="true" /></button
+                onclick={() => (removingFolder = path)}
               >
+                <X size={14} aria-hidden="true" />
+              </button>
             </li>
           {:else}
             <li class="empty">{m.library_editor_no_folders()}</li>
@@ -317,16 +327,18 @@
             <button
               class="ui-button ui-button-compact"
               onclick={() => removeFolder(removingFolder!, false)}
-              >{m.library_editor_keep_indexed_data()}</button
             >
+              {m.library_editor_keep_indexed_data()}
+            </button>
             <button
               class="ui-button ui-button-compact"
               onclick={() => removeFolder(removingFolder!, true)}
-              >{m.library_editor_delete_indexed_data()}</button
             >
-            <button class="ui-button ui-button-compact" onclick={() => (removingFolder = null)}
-              >{m.common_cancel()}</button
-            >
+              {m.library_editor_delete_indexed_data()}
+            </button>
+            <button class="ui-button ui-button-compact" onclick={() => (removingFolder = null)}>
+              {m.common_cancel()}
+            </button>
           </div>
         {/if}
         <div class="list-actions">
@@ -335,8 +347,9 @@
             onclick={addFolder}
             title={readOnly ? desktopOnlyTitle() : undefined}
             disabled={readOnly}
-            ><Plus size={13} aria-hidden="true" /> {m.library_editor_add_folder()}</button
           >
+            <Plus size={13} aria-hidden="true" /> {m.library_editor_add_folder()}
+          </button>
           {#if include.length === 1}
             <span class="hint">{m.library_editor_add_another_hint()}</span>
           {/if}
@@ -353,16 +366,18 @@
                 <div class="folder-value">
                   <Folder size={13} aria-hidden="true" />
                   <span class="path" title={path}>{path}</span>
-                  {#if !library.exclude.includes(path)}<span class="status"
-                      >{m.library_editor_added_status()}</span
-                    >{/if}
+                  {#if !library.exclude.includes(path)}
+                    <span class="status">{m.library_editor_added_status()}</span>
+                  {/if}
                 </div>
                 <button
                   class="folder-remove"
                   aria-label={m.library_editor_include_again_label({ path })}
                   title={m.library_editor_include_again_title()}
-                  onclick={() => includeAgain(path)}><X size={14} aria-hidden="true" /></button
+                  onclick={() => includeAgain(path)}
                 >
+                  <X size={14} aria-hidden="true" />
+                </button>
               </li>
             {/each}
           </ul>
@@ -377,16 +392,18 @@
             <button
               class="ui-button ui-button-compact"
               onclick={() => addExclusion(excludingFolder!, false)}
-              >{m.library_editor_keep_indexed_data()}</button
             >
+              {m.library_editor_keep_indexed_data()}
+            </button>
             <button
               class="ui-button ui-button-compact"
               onclick={() => addExclusion(excludingFolder!, true)}
-              >{m.library_editor_delete_indexed_data()}</button
             >
-            <button class="ui-button ui-button-compact" onclick={() => (excludingFolder = null)}
-              >{m.common_cancel()}</button
-            >
+              {m.library_editor_delete_indexed_data()}
+            </button>
+            <button class="ui-button ui-button-compact" onclick={() => (excludingFolder = null)}>
+              {m.common_cancel()}
+            </button>
           </div>
         {/if}
         <div class="list-actions">
@@ -395,31 +412,32 @@
             onclick={excludeFolder}
             title={readOnly ? desktopOnlyTitle() : undefined}
             disabled={!include.length || readOnly}
-            ><Plus size={13} aria-hidden="true" /> {m.library_editor_exclude_folder()}</button
           >
+            <Plus size={13} aria-hidden="true" /> {m.library_editor_exclude_folder()}
+          </button>
         </div>
       </fieldset>
 
       <fieldset disabled={readOnly} title={readOnly ? desktopOnlyTitle() : undefined}>
         <legend>{m.library_editor_search_legend()}</legend>
-        <label class="check"
-          ><input type="checkbox" bind:checked={image} /> {m.library_status_image_search()}</label
-        >
-        <label class="check indent"
-          ><input type="checkbox" bind:checked={videos} disabled={!image} />
-          {m.library_editor_include_videos()}</label
-        >
-        <label class="check"
-          ><input type="checkbox" bind:checked={ocr} aria-describedby={hintId} />
-          {m.library_status_text_recognition()}</label
-        >
+        <label class="check">
+          <input type="checkbox" bind:checked={image} /> {m.library_status_image_search()}
+        </label>
+        <label class="check indent">
+          <input type="checkbox" bind:checked={videos} disabled={!image} />
+          {m.library_editor_include_videos()}
+        </label>
+        <label class="check">
+          <input type="checkbox" bind:checked={ocr} aria-describedby={hintId} />
+          {m.library_status_text_recognition()}
+        </label>
         <p class="hint indent" id={hintId}>
           {m.library_editor_ocr_hint()}
         </p>
         <div class="list-actions">
-          <button class="ui-button ui-button-compact" onclick={onopensearchsettings}
-            >{m.common_search_settings_ellipsis()}</button
-          >
+          <button class="ui-button ui-button-compact" onclick={onopensearchsettings}>
+            {m.common_search_settings_ellipsis()}
+          </button>
           <span class="hint">{m.library_editor_search_settings_hint()}</span>
         </div>
       </fieldset>
@@ -443,10 +461,10 @@
                   {m.library_editor_thumbnail_size({ size: bucket })}
                 </label>
               {/each}
-              <label class="check"
-                ><input type="checkbox" bind:checked={limitToRange} />
-                {m.library_editor_date_range()}</label
-              >
+              <label class="check">
+                <input type="checkbox" bind:checked={limitToRange} />
+                {m.library_editor_date_range()}
+              </label>
             </div>
             {#if limitToRange}
               <div class="advanced-row">
@@ -458,8 +476,9 @@
               class="ui-button ui-button-compact"
               onclick={startBackfill}
               disabled={!ready || jobs.running || selectedBuckets.length === 0}
-              >{m.library_editor_generate()}</button
             >
+              {m.library_editor_generate()}
+            </button>
           </section>
           <ThumbnailFailures failures={thumbnailFailures} onretry={onretrythumbnails} />
           {#if diagnostic}
@@ -478,9 +497,9 @@
             ? m.libraries_manager_stopping_jobs()
             : m.library_editor_changes_status({ count: changeCount }))}
       </span>
-      <button class="ui-button ui-button-compact" onclick={discardChanges} disabled={saving}
-        >{m.library_editor_discard_changes()}</button
-      >
+      <button class="ui-button ui-button-compact" onclick={discardChanges} disabled={saving}>
+        {m.library_editor_discard_changes()}
+      </button>
     </footer>
   {/if}
 </section>

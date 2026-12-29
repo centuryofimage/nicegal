@@ -22,13 +22,11 @@ export function errorCode(error: unknown): string | undefined {
 /** Terminal formatting is never useful in UI text or copied diagnostic reports. */
 export function cleanDiagnostic(message: string): string {
   /* eslint-disable no-control-regex -- intentionally remove terminal control sequences */
-  return (
-    message
-      // OSC (including hyperlink titles), CSI colour/cursor sequences, and stray controls.
-      .replace(/\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)/g, "")
-      .replace(/(?:\u001b\[|\u009b)[0-?]*[ -/]*[@-~]/g, "")
-      .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "")
-      .trim()
-  );
+  return message
+    // OSC (including hyperlink titles), CSI colour/cursor sequences, and stray controls.
+    .replace(/\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)/g, "")
+    .replace(/(?:\u001b\[|\u009b)[0-?]*[ -/]*[@-~]/g, "")
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "")
+    .trim();
   /* eslint-enable no-control-regex */
 }

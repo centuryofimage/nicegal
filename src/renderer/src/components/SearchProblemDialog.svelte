@@ -40,16 +40,18 @@
     {#if issue.detail}<TechnicalDetails text={issue.detail} copyHeading={issue.label} />{/if}
     <footer class="dialog-footer">
       {#if issue.action === "rescan"}
-        <button class="ui-button" onclick={onrescan} disabled={!canRescan}
-          >{m.common_rescan_library()}</button
-        >
-        <button class="ui-button" onclick={onsettings}>{m.common_search_settings_ellipsis()}</button
-        >
+        <button class="ui-button" onclick={onrescan} disabled={!canRescan}>
+          {m.common_rescan_library()}
+        </button>
+        <button class="ui-button" onclick={onsettings}>
+          {m.common_search_settings_ellipsis()}
+        </button>
       {:else if issue.action === "retry"}
         <button class="ui-button" onclick={onretry}>{m.common_try_again()}</button>
       {:else}
-        <button class="ui-button" onclick={onsettings}>{m.common_search_settings_ellipsis()}</button
-        >
+        <button class="ui-button" onclick={onsettings}>
+          {m.common_search_settings_ellipsis()}
+        </button>
       {/if}
       <button class="ui-button" onclick={onclose}>{m.common_close()}</button>
     </footer>

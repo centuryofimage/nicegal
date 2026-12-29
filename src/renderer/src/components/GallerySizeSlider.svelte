@@ -60,9 +60,9 @@
 {#if menu}
   <div class="menu-size">
     <div class="head">
-      <span>{m.gallery_size_slider_label()}</span><span class="readout"
-        >{m.gallery_size_slider_value_text({ value })}</span
-      >
+      <span>{m.gallery_size_slider_label()}</span><span class="readout">
+        {m.gallery_size_slider_value_text({ value })}
+      </span>
     </div>
     <div class="ruler" aria-hidden="true">
       {#each marks as mark (mark.value)}

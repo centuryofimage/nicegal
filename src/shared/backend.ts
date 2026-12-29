@@ -510,6 +510,12 @@ export interface BackendBridge {
   ensureThumbnails(request: EnsureThumbnailsRequest): Promise<EnsureThumbnailsResponse>;
 }
 
+export interface DownloadedImage {
+  displayName: string;
+  mediaType: string;
+  bytes: Uint8Array<ArrayBuffer>;
+}
+
 export interface NativeBridge {
   getAppInfo(): Promise<import("./diagnostics").AppInfo>;
   collectDiagnostics(): Promise<string | null>;
@@ -519,6 +525,8 @@ export interface NativeBridge {
   /** `defaultPath` opens the picker inside a folder, e.g. an included folder when excluding. */
   chooseDirectory(defaultPath?: string): Promise<string | null>;
   chooseVisualSearchImage(): Promise<ExternalVisualReference | null>;
+  /** Downloads a web image through Electron. */
+  downloadImage(url: string): Promise<DownloadedImage>;
   onAddToVisualSearch(listener: (assetIds: string[], replace: boolean) => void): () => void;
   showFileContextMenu(request: NativeFileMenuRequest): Promise<void>;
   showFolderContextMenu(request: NativeFolderMenuRequest): Promise<NativeFolderMenuChoice>;

@@ -135,8 +135,10 @@
           type="button"
           onclick={onclose}
           aria-label={m.visual_composer_close_aria()}
-          title={m.visual_composer_close_tooltip()}><X size={13} aria-hidden="true" /></button
+          title={m.visual_composer_close_tooltip()}
         >
+          <X size={13} aria-hidden="true" />
+        </button>
       </span>
     </div>
     <p>{m.visual_composer_less_like_note()}</p>
@@ -152,8 +154,10 @@
               onclick={(event) => {
                 event.preventDefault();
                 onopensettings?.();
-              }}>{@render children?.()}</a
+              }}
             >
+              {@render children?.()}
+            </a>
           {/snippet}
         </ParaglideMessage>
       </p>
@@ -167,11 +171,14 @@
                 type="button"
                 class="remove"
                 onclick={() => remove(term.id)}
-                aria-label={term.text
-                  ? m.visual_composer_remove_description_aria({ text: term.text })
-                  : m.visual_composer_remove_example_aria({ n: index + 1 })}
-                ><X size={13} aria-hidden="true" /></button
+                aria-label={
+                  term.text
+                    ? m.visual_composer_remove_description_aria({ text: term.text })
+                    : m.visual_composer_remove_example_aria({ n: index + 1 })
+                }
               >
+                <X size={13} aria-hidden="true" />
+              </button>
             </div>
           {/each}
         </div>
@@ -179,11 +186,11 @@
     {/if}
     <div class="term-list">
       <div class="term-head" aria-hidden="true">
-        <span>{m.visual_composer_head_match()}</span><span
-          >{supportsTextQueries
+        <span>{m.visual_composer_head_match()}</span><span>
+          {supportsTextQueries
             ? m.visual_composer_head_description_or_image()
-            : m.visual_composer_head_image()}</span
-        ><span>{m.visual_composer_head_weight()}</span><span></span>
+            : m.visual_composer_head_image()}
+        </span><span>{m.visual_composer_head_weight()}</span><span></span>
       </div>
       {#each supportsTextQueries ? terms : [] as term, index (term.id)}
         <div class="term-row">
@@ -196,7 +203,8 @@
               update(index, {
                 polarity: (event.currentTarget as HTMLSelectElement)
                   .value as VisualTextTerm["polarity"],
-              })}
+              })
+            }
           >
             <option value="more">{m.visual_composer_more_like()}</option>
             <option value="less">{m.visual_composer_less_like()}</option>
@@ -207,7 +215,8 @@
             value={term.text}
             placeholder={m.visual_composer_description_placeholder()}
             oninput={(event) =>
-              update(index, { text: (event.currentTarget as HTMLInputElement).value })}
+              update(index, { text: (event.currentTarget as HTMLInputElement).value })
+            }
           />
           <NumericStepper
             value={term.polarity === "more" ? term.strength : -term.strength}
@@ -218,7 +227,8 @@
               update(index, {
                 polarity: weight < 0 ? "less" : "more",
                 strength: Math.abs(weight),
-              })}
+              })
+            }
           />
           <button
             class="remove"
@@ -239,20 +249,21 @@
               updateReference(index, {
                 polarity: (event.currentTarget as HTMLSelectElement)
                   .value as VisualReferenceTerm["polarity"],
-              })}
-            ><option value="more">{m.visual_composer_more_like()}</option><option value="less"
-              >{m.visual_composer_less_like()}</option
-            ></select
+              })
+            }
           >
-          <span class="image-reference" title={reference.displayName}
-            >{m.visual_composer_reference_label({
+            <option value="more">{m.visual_composer_more_like()}</option>
+            <option value="less">{m.visual_composer_less_like()}</option>
+          </select>
+          <span class="image-reference" title={reference.displayName}>
+            {m.visual_composer_reference_label({
               source:
                 reference.source === "library"
                   ? m.visual_composer_reference_source_library()
                   : m.visual_composer_reference_source_file(),
               name: reference.displayName,
-            })}</span
-          >
+            })}
+          </span>
           <NumericStepper
             value={reference.polarity === "more" ? reference.strength : -reference.strength}
             label={m.visual_composer_weight_for_aria({ name: reference.displayName })}
@@ -260,15 +271,17 @@
               updateReference(index, {
                 polarity: weight < 0 ? "less" : "more",
                 strength: Math.abs(weight),
-              })}
+              })
+            }
           />
           <button
             class="remove"
             type="button"
             onclick={() => onreferenceschange(references.filter((_, current) => current !== index))}
             aria-label={m.visual_composer_remove_reference_aria({ name: reference.displayName })}
-            ><X size={13} aria-hidden="true" /></button
           >
+            <X size={13} aria-hidden="true" />
+          </button>
         </div>
       {/each}
     </div>
@@ -281,40 +294,46 @@
           aria-haspopup="menu"
           aria-expanded={addMenuOpen}
           onclick={() => (addMenuOpen = !addMenuOpen)}
-          ><Plus size={13} aria-hidden="true" />
-          {m.visual_composer_add_button()}
-          <ChevronDown size={11} aria-hidden="true" /></button
         >
+          <Plus size={13} aria-hidden="true" />
+          {m.visual_composer_add_button()}
+          <ChevronDown size={11} aria-hidden="true" />
+        </button>
         {#if addMenuOpen}
           <div class="add-menu-popup" role="menu" aria-label={m.visual_composer_add_menu_aria()}>
             {#if supportsTextQueries}
-              <button type="button" role="menuitem" onclick={addText}
-                >{m.visual_composer_add_text_description()}</button
-              >
+              <button type="button" role="menuitem" onclick={addText}>
+                {m.visual_composer_add_text_description()}
+              </button>
             {/if}
             <button
               type="button"
               role="menuitem"
               disabled={!selectedPhotoCount}
-              title={selectedPhotoCount
-                ? m.visual_composer_add_selected_tooltip({ count: selectedPhotoCount })
-                : m.visual_composer_select_photos_first_tooltip()}
+              title={
+                selectedPhotoCount
+                  ? m.visual_composer_add_selected_tooltip({ count: selectedPhotoCount })
+                  : m.visual_composer_select_photos_first_tooltip()
+              }
               onclick={() => {
                 onaddlibrary();
                 addMenuOpen = false;
               }}
-              >{selectedPhotoCount
-                ? m.visual_composer_add_selected_library({ count: selectedPhotoCount })
-                : m.visual_composer_add_library_photos()}</button
             >
+              {selectedPhotoCount
+                ? m.visual_composer_add_selected_library({ count: selectedPhotoCount })
+                : m.visual_composer_add_library_photos()}
+            </button>
             <button
               type="button"
               role="menuitem"
               onclick={() => {
                 onchoosefile();
                 addMenuOpen = false;
-              }}>{m.visual_composer_choose_file()}</button
+              }}
             >
+              {m.visual_composer_choose_file()}
+            </button>
           </div>
         {/if}
       </div>

@@ -18,6 +18,7 @@ import type {
   JobRequest,
   JobSnapshot,
   NativeBridge,
+  DownloadedImage,
   ExternalVisualReference,
   NativeFileMenuRequest,
   NativeFolderMenuChoice,
@@ -248,6 +249,9 @@ const native: NativeBridge = {
   },
   chooseVisualSearchImage(): Promise<ExternalVisualReference | null> {
     return invoke(IPC_CHANNELS.native.chooseVisualSearchImage);
+  },
+  downloadImage(url: string): Promise<DownloadedImage> {
+    return invoke(IPC_CHANNELS.native.downloadImage, url);
   },
   onAddToVisualSearch(listener: (assetIds: string[], replace: boolean) => void): () => void {
     const handler = (

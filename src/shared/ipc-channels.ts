@@ -60,6 +60,7 @@ export const IPC_CHANNELS = {
     openLicenseInformation: "native:open-license-information",
     chooseDirectory: "native:choose-directory",
     chooseVisualSearchImage: "native:choose-visual-search-image",
+    downloadImage: "native:download-image",
     addToVisualSearch: "native:add-to-visual-search",
     showFileContextMenu: "native:show-file-context-menu",
     showFolderContextMenu: "native:show-folder-context-menu",

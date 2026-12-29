@@ -37,12 +37,18 @@ const evaluate = async (expression) => {
   return result.result.value;
 };
 const settle = () => new Promise((resolve) => setTimeout(resolve, 200));
-const setQuery = (value) =>
-  evaluate(`(() => {
-  const input = document.querySelector('input[aria-label="Search"]');
-  input.value = ${JSON.stringify(value)};
-  input.dispatchEvent(new Event('input', {bubbles: true}));
-})()`);
+const setQuery = async (value) => {
+  // The first clear empties the field and closes popups; the next returns to searching everything.
+  for (let press = 0; press < 2; press++) {
+    await evaluate(`document.querySelector('.clear-button')?.click()`);
+    await settle();
+  }
+  await evaluate(`(() => {
+    const input = document.querySelector('input[aria-label="Search"]');
+    input.value = ${JSON.stringify(value)};
+    input.dispatchEvent(new Event('input', {bubbles: true}));
+  })()`);
+};
 const showcase = process.argv.includes("--showcase");
 const output = new URL(
   showcase ? "../docs/images/" : "../src/renderer/src/assets/guide/",
@@ -53,36 +59,61 @@ let previousHudVisibility = "";
 let previousQuery = "";
 let previousScroll = 0;
 let previousSort = "Relevance";
+const sortButtons = `Array.from(document.querySelectorAll('.result-order [role="radio"]'))`;
 const setSort = (label) =>
   evaluate(
-    `Array.from(document.querySelectorAll('.search-options [role="radio"]')).find(button => button.textContent.trim() === ${JSON.stringify(label)})?.click()`,
+    `${sortButtons}.find(button => button.textContent.trim() === ${JSON.stringify(label)})?.click()`,
   );
 try {
   assert.ok(
     await evaluate(
-      `Boolean(document.querySelector('input[aria-label="Search"]')) && !document.querySelector('input[aria-label="Search"]').value.trim().toLowerCase().startsWith('like:') && !document.querySelector('dialog[open], .photo-reference-chip, .scope-menu, .visual-composer')`,
+      `Boolean(document.querySelector('input[aria-label="Search"]')) && !document.querySelector('input[aria-label="Search"]').value.trim().toLowerCase().startsWith('like:') && !document.querySelector('dialog[open], .photo-reference-chip, .scope-menu, .recent-popup, .visual-composer')`,
     ),
     "Return to the gallery, close dialogs/popovers and clear image-reference searches before capturing.",
   );
   previousQuery = await evaluate(`document.querySelector('input[aria-label="Search"]').value`);
   previousScroll = await evaluate(`document.querySelector('.gallery-viewport').scrollTop`);
   previousSort = await evaluate(
-    `Array.from(document.querySelectorAll('.search-options [role="radio"]')).find(button => button.getAttribute('aria-checked') === 'true')?.textContent.trim() ?? 'Relevance'`,
+    `${sortButtons}.find(button => button.getAttribute('aria-checked') === 'true')?.textContent.trim() ?? 'Relevance'`,
   );
   started = true;
   await setQuery("");
   await settle();
   await mkdir(output, { recursive: true });
+  if (showcase) {
+    // A fixed window, without the toolbar button that only dev builds have.
+    await call("Emulation.setDeviceMetricsOverride", {
+      width: 888,
+      height: 636,
+      deviceScaleFactor: 2.25,
+      mobile: false,
+    });
+    // Park the pointer on the toolbar's edge so nothing is hovered.
+    await call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1 });
+    await evaluate(
+      `document.querySelector('.toolbar-actions [aria-label="Compare models"]')?.style.setProperty('display', 'none')`,
+    );
+    await settle();
+  }
+  /** Captures an element with a solid border as a PNG for the guide. */
   async function capture(selector, name) {
     // Capture past fractional edges; Pillow trims to the existing solid border after capture.
     const clip = await evaluate(
-      selector
-        ? `(() => { const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); const x=Math.floor(r.x), y=Math.floor(r.y); return {x,y,width:Math.ceil(r.right)-x,height:Math.ceil(r.bottom)-y+1,scale:2/devicePixelRatio}; })()`
-        : `({x:0,y:0,width:innerWidth,height:innerHeight,scale:2/devicePixelRatio})`,
+      `(() => { const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); const x=Math.floor(r.x), y=Math.floor(r.y); return {x,y,width:Math.ceil(r.right)-x,height:Math.ceil(r.bottom)-y+1,scale:2/devicePixelRatio}; })()`,
     );
     const result = await call("Page.captureScreenshot", { format: "png", clip });
     await writeFile(new URL(name, output), Buffer.from(result.data, "base64"));
     console.log(`${name}: ${clip.width} × ${clip.height} CSS pixels, captured at 2×`);
+  }
+  /** Captures the window's top left corner, or all of it, as a JPEG for the README. */
+  async function captureWindow(name, width = 888, height = 636) {
+    const result = await call("Page.captureScreenshot", {
+      format: "jpeg",
+      quality: 90,
+      clip: { x: 0, y: 0, width, height, scale: 1 },
+    });
+    await writeFile(new URL(name, output), Buffer.from(result.data, "base64"));
+    console.log(`${name}: ${width} × ${height} CSS pixels, captured at 2.25×`);
   }
   async function waitForGallery() {
     for (let attempt = 0; attempt < 150; attempt++) {
@@ -104,53 +135,51 @@ try {
       `Gallery did not finish loading; no showcase screenshot was captured: ${JSON.stringify(diagnostic)}`,
     );
   }
-  async function scrollToMiddle() {
-    await evaluate(
-      `(() => {const gallery=document.querySelector('.gallery-viewport');gallery.scrollTop=(gallery.scrollHeight-gallery.clientHeight)/2;})()`,
-    );
-    await settle();
-    await waitForGallery();
-  }
   if (showcase) {
     previousHudVisibility = await evaluate(
       `(() => {const hud=document.querySelector('.perf-hud');const previous=hud?.style.visibility ?? '';if(hud)hud.style.visibility='hidden';return previous;})()`,
     );
-    await setQuery("like: 2:cats + funny");
+    await setQuery("like: 2:cats + computers");
     await settle();
     await setSort("Relevance");
     await settle();
     await settle();
     await waitForGallery();
-    await scrollToMiddle();
+    await evaluate(`document.querySelector('.gallery-viewport').scrollTop=0`);
     await evaluate(
-      `document.querySelector('.compose-chip').click(); document.querySelector('input[aria-label="Search"]').focus()`,
+      `document.querySelector('.photo-reference-chip').click(); document.querySelector('input[aria-label="Search"]').focus()`,
     );
     await settle();
-    await capture(null, "gallery-composer.png");
-    await setQuery("");
-    await settle();
-    await scrollToMiddle();
-    await evaluate(`document.querySelector('.scope-button').click()`);
-    await settle();
-    await capture(null, "gallery-search-menu.png");
-    await evaluate(`document.querySelector('.scope-button').click()`);
+    await captureWindow("gallery-composer.jpg");
     await setQuery("cats");
     await settle();
     await waitForGallery();
     await evaluate(`document.querySelector('.gallery-viewport').scrollTop=0`);
     await settle();
-    await capture(null, "gallery-all-search.png");
-  } else {
+    await captureWindow("gallery-all-search.jpg");
+    // With text in the field, the button lists the search types without recent searches.
     await evaluate(`document.querySelector('.scope-button').click()`);
     await settle();
-    await capture(".scope-menu", "search-menu.png");
+    await captureWindow("gallery-search-menu.jpg", 612, 330);
+    await evaluate(`document.querySelector('.scope-button').click()`);
+  } else {
+    // With text in the field, the button lists the search types without recent searches.
+    await setQuery("cats");
+    await settle();
+    await evaluate(`document.querySelector('.scope-button').click()`);
+    await settle();
+    await evaluate(
+      `Object.assign(document.querySelector('.recent-popup').style, { right: 'auto', width: 'max-content' })`,
+    );
+    await capture(".recent-popup", "search-menu.png");
     await evaluate(`document.querySelector('.scope-button').click()`);
     await setQuery("like: 2:sunset - crowds");
     await settle();
     await evaluate(
-      `document.querySelector('.compose-chip').click(); document.querySelector('input[aria-label="Search"]').focus()`,
+      `document.querySelector('.photo-reference-chip').click(); document.querySelector('input[aria-label="Search"]').focus()`,
     );
     await settle();
+    await evaluate(`document.querySelector('.visual-composer').style.width = '338px'`);
     await capture(".visual-composer .term-list", "visual-search.png");
     const trim = spawnSync(
       "uvx",
@@ -183,6 +212,10 @@ try {
     await evaluate(`document.querySelector('.gallery-viewport').scrollTop=${previousScroll}`);
   }
   if (started && showcase) {
+    await call("Emulation.clearDeviceMetricsOverride");
+    await evaluate(
+      `document.querySelector('.toolbar-actions [aria-label="Compare models"]')?.style.removeProperty('display')`,
+    );
     await settle();
     await evaluate(
       `(() => {const hud=document.querySelector('.perf-hud');if(hud)hud.style.visibility=${JSON.stringify(previousHudVisibility)};})()`,

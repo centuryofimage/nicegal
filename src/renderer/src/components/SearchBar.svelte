@@ -1,17 +1,13 @@
 <script lang="ts">
   import Ban from "@lucide/svelte/icons/ban";
   import CalendarDays from "@lucide/svelte/icons/calendar-days";
-  import Check from "@lucide/svelte/icons/check";
   import ChevronDown from "@lucide/svelte/icons/chevron-down";
   import CircleAlert from "@lucide/svelte/icons/circle-alert";
-  import FileText from "@lucide/svelte/icons/file-text";
   import FileType from "@lucide/svelte/icons/file-type";
   import FolderSearch from "@lucide/svelte/icons/folder-search";
+  import Filter from "@lucide/svelte/icons/funnel";
   import Images from "@lucide/svelte/icons/images";
   import Info from "@lucide/svelte/icons/info";
-  import ScanEye from "@lucide/svelte/icons/scan-eye";
-  import ScanText from "@lucide/svelte/icons/scan-text";
-  import Search from "@lucide/svelte/icons/search";
   import TextSearch from "@lucide/svelte/icons/text-search";
   import X from "@lucide/svelte/icons/x";
   import { tick } from "svelte";
@@ -32,6 +28,7 @@
     withScope,
     type SearchScope,
   } from "../lib/search-query";
+  import { searchScopeOptions, type ScopeOption } from "../lib/search-scopes";
   import { parseVisualTextTerms, type VisualReferenceTerm } from "../lib/visual-query";
   import VisualSearchComposer from "./VisualSearchComposer.svelte";
   const {
@@ -55,7 +52,6 @@
     onvisualreferenceschange,
     onchoosevisualfile,
     onaddlibraryvisual,
-    ondropvisualfiles,
     selectedPhotoCount = 0,
     history,
   }: {
@@ -76,72 +72,13 @@
     onvisualreferenceschange?: (references: VisualReferenceTerm[]) => void;
     onchoosevisualfile?: () => void;
     onaddlibraryvisual?: () => void;
-    ondropvisualfiles?: (files: File[]) => void;
     selectedPhotoCount?: number;
     /** Recent searches for the dropdown, and where Enter or leaving the field settles a search. */
     history?: SearchHistory;
   } = $props();
 
-  type ScopeOption = {
-    scope: SearchScope;
-    /** Text on the chip button. */
-    label: string;
-    /** Text on the menu row. */
-    menuLabel: string;
-    /** Prefix this scope types into the box, shown in the menu's accelerator column. */
-    prefix: string;
-    /** One line saying what the scope matches. The menu rows stay one line each, so this and
-     * `syntax` are the only place the detail is written down. */
-    summary: string;
-    /** Syntax notes for scopes whose body is interpreted rather than taken literally. */
-    syntax?: string[];
-    icon: typeof Search;
-  };
+  const scopeOptions = searchScopeOptions();
 
-  const scopeOptions: ScopeOption[] = [
-    {
-      scope: "all",
-      label: m.search_bar_scope_all(),
-      menuLabel: m.search_bar_scope_all(),
-      prefix: "",
-      summary: m.search_bar_scope_all_summary(),
-      icon: Search,
-    },
-    {
-      scope: "like",
-      label: m.search_bar_scope_like(),
-      menuLabel: m.search_bar_scope_like(),
-      prefix: "like:",
-      summary: m.search_bar_scope_like_summary(),
-      icon: ScanEye,
-    },
-    {
-      scope: "name",
-      label: m.search_bar_scope_name(),
-      menuLabel: m.search_bar_scope_name_menu(),
-      prefix: "name:",
-      summary: m.search_bar_scope_name_summary(),
-      syntax: [m.search_bar_scope_name_syntax_starts(), m.search_bar_scope_name_syntax_ends()],
-      icon: FileText,
-    },
-    {
-      scope: "ocr",
-      label: m.search_bar_scope_ocr(),
-      menuLabel: m.search_bar_scope_ocr_menu(),
-      prefix: "ocr:",
-      summary: m.search_bar_scope_ocr_summary(),
-      syntax: ocrSyntaxNotes(),
-      icon: ScanText,
-    },
-    {
-      scope: "meaning",
-      label: m.search_bar_scope_meaning(),
-      menuLabel: m.search_bar_scope_meaning(),
-      prefix: "meaning:",
-      summary: m.search_bar_scope_meaning_summary(),
-      icon: TextSearch,
-    },
-  ];
   function localIsoDate(date: Date): string {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -191,11 +128,19 @@
 
   /** Tooltip: summary first, then one syntax note per line. */
   function scopeTitle(option: ScopeOption): string {
+    const summary = scopeSummary(option);
+    return [
+      option.prefix ? `${summary} (${option.prefix})` : summary,
+      ...(option.syntax ?? []),
+    ].join("\n");
+  }
+
+  function scopeSummary(option: ScopeOption): string {
     if (!runtime.supportsImageTextQueries && option.scope === "like")
       return m.search_bar_like_no_image_title();
     if (!runtime.supportsImageTextQueries && option.scope === "all")
       return m.search_bar_all_image_only_title();
-    return [option.summary, ...(option.syntax ?? [])].join("\n");
+    return option.summary;
   }
 
   /**
@@ -217,7 +162,7 @@
     inputEl?.select();
   }
   let backdropEl: HTMLDivElement;
-  let menuOpen = $state(false);
+  let filtersOpen = $state(false);
   let searchBarEl: HTMLDivElement;
   const hintId = $props.id();
 
@@ -228,34 +173,50 @@
     const text = textWithoutScope(parseQuery(textWithoutFolder(parsed.tokens)).tokens);
     return parsed.scope === "all" ? text : text.replace(/^\s+/, "");
   });
+  const clearable = $derived(
+    Boolean(inputValue || visualReferences.length) || parsed.scope !== "all",
+  );
   const inputTokens = $derived(parseQuery(inputValue).tokens);
 
-  // Recent searches drop down from the field, as in Explorer's search box: clicking the empty
-  // field or pressing Down opens them, and typing narrows them.
-  const recentId = `${hintId}-recent`;
-  let recentOpen = $state(false);
+  // The field's dropdown. An empty field offers the search types and recent searches, and typing
+  // narrows the recent ones. The button at the start of the field offers the types at any time.
+  const listId = `${hintId}-list`;
+  let listOpen = $state<"field" | "scopes" | null>(null);
   /** The highlighted row, or -1 while the field itself is active. */
-  let recentActive = $state(-1);
-  const recentMatches = $derived(
-    recentOpen && history ? matchingRecent(history.recent, inputValue) : [],
+  let listActive = $state(-1);
+  const scopeRows = $derived(
+    listOpen === "scopes" || (listOpen === "field" && !inputValue) ? scopeOptions : [],
   );
-  const recentVisible = $derived(recentMatches.length > 0 && !menuOpen && !composerOpen);
+  /** Recent searches shown under the search types; typing searches all of them. */
+  const RECENT_WITH_SCOPES = 5;
+  const recentRows = $derived.by(() => {
+    if (!listOpen || !history || (listOpen === "scopes" && inputValue)) return [];
+    const matches = matchingRecent(history.recent, inputValue);
+    return scopeRows.length ? matches.slice(0, RECENT_WITH_SCOPES) : matches;
+  });
+  const rowCount = $derived(scopeRows.length + recentRows.length);
+  const listVisible = $derived(rowCount > 0 && !filtersOpen && !composerOpen);
 
-  function openRecent(): void {
-    if (!history?.recent.length) return;
-    menuOpen = false;
+  function openList(from: "field" | "scopes"): void {
+    filtersOpen = false;
     composerOpen = false;
-    recentOpen = true;
-    recentActive = -1;
+    listOpen = from;
+    listActive = -1;
   }
 
-  function closeRecent(): void {
-    recentOpen = false;
-    recentActive = -1;
+  function toggleScopes(): void {
+    if (listVisible) closeList();
+    else openList("scopes");
+    inputEl?.focus();
+  }
+
+  function closeList(): void {
+    listOpen = null;
+    listActive = -1;
   }
 
   function runRecent(query: string): void {
-    closeRecent();
+    closeList();
     history?.run(query);
     void tick().then(() => {
       inputEl?.focus();
@@ -266,45 +227,47 @@
 
   function removeRecent(query: string): void {
     history?.remove(query);
-    recentActive = Math.min(recentActive, recentMatches.length - 1);
+    listActive = Math.min(listActive, rowCount - 1);
     inputEl?.focus();
   }
 
   function clearRecent(): void {
     history?.clearRecent();
-    closeRecent();
+    closeList();
     inputEl?.focus();
   }
 
   /** Keys the dropdown takes from the field; true when one was handled. */
-  function recentKeydown(event: KeyboardEvent): boolean {
-    if (event.key === "ArrowDown" && !recentVisible) {
-      if (!history?.recent.length || event.ctrlKey || event.metaKey) return false;
-      openRecent();
+  function listKeydown(event: KeyboardEvent): boolean {
+    if (event.key === "ArrowDown" && !listVisible) {
+      if (event.ctrlKey || event.metaKey) return false;
+      openList("field");
       return true;
     }
-    if (!recentVisible) return false;
-    const active = recentMatches[recentActive];
+    if (!listVisible) return false;
+    const scope = scopeRows[listActive];
+    const recent = recentRows[listActive - scopeRows.length];
     switch (event.key) {
       case "ArrowDown":
-        recentActive = Math.min(recentActive + 1, recentMatches.length - 1);
+        listActive = Math.min(listActive + 1, rowCount - 1);
         return true;
       case "ArrowUp":
-        recentActive = Math.max(recentActive - 1, -1);
+        listActive = Math.max(listActive - 1, -1);
         return true;
       case "Enter":
-        if (active === undefined) return false;
-        runRecent(active);
+        if (scope) selectScope(scope.scope);
+        else if (recent !== undefined) runRecent(recent);
+        else return false;
         return true;
       case "Delete":
-        if (active === undefined) return false;
-        removeRecent(active);
+        if (recent === undefined) return false;
+        removeRecent(recent);
         return true;
       case "Escape":
-        closeRecent();
+        closeList();
         return true;
       case "Tab":
-        closeRecent();
+        closeList();
         return false;
       default:
         return false;
@@ -386,25 +349,27 @@
       : m.search_bar_placeholder_no_images(),
   );
 
-  function selectScope(scope: SearchScope): void {
+  /** Switches the search type and keeps the typed text. */
+  export function selectScope(scope: SearchScope): void {
     composerOpen = false;
     if (scope !== "like") onvisualreferenceschange?.([]);
     value = withScope(value, scope);
-    menuOpen = false;
+    filtersOpen = false;
+    closeList();
     inputEl?.focus();
   }
 
-  /** Ctrl+Up/Down steps through the scopes in menu order, wrapping at either end. */
+  /** Ctrl+Up/Down steps through the scopes in dropdown order, wrapping at either end. */
   function stepScope(delta: -1 | 1): void {
     const index = scopeOptions.findIndex((option) => option.scope === parsed.scope);
     const next = (index + delta + scopeOptions.length) % scopeOptions.length;
-    closeRecent();
+    closeList();
     selectScope(scopeOptions[next].scope);
   }
 
   function insertFilter(token: string): void {
     value = `${value.trimEnd()}${value.trim() ? " " : ""}${token}`;
-    menuOpen = false;
+    filtersOpen = false;
     void tick().then(() => {
       inputEl?.focus();
       const end = inputValue.length;
@@ -416,15 +381,15 @@
     });
   }
 
-  function toggleMenu(): void {
+  function toggleFilters(): void {
     composerOpen = false;
-    closeRecent();
-    if (!menuOpen) exampleDate = localIsoDate(new Date());
-    menuOpen = !menuOpen;
+    closeList();
+    if (!filtersOpen) exampleDate = localIsoDate(new Date());
+    filtersOpen = !filtersOpen;
   }
 
   function toggleComposer(): void {
-    menuOpen = false;
+    filtersOpen = false;
     composerOpen = !composerOpen;
     if (composerOpen) {
       void tick().then(() => {
@@ -442,9 +407,9 @@
   }
 
   function dismissPopovers(): void {
-    menuOpen = false;
+    filtersOpen = false;
     composerOpen = false;
-    closeRecent();
+    closeList();
   }
 
   function focusout(event: FocusEvent): void {
@@ -456,8 +421,10 @@
 
   function clear(): void {
     dismissPopovers();
+    // The first clear empties the search; the next one returns to All.
+    const blank = !inputValue && !visualReferences.length;
     onvisualreferenceschange?.([]);
-    value = withScope("", parsed.scope);
+    value = withScope("", blank ? "all" : parsed.scope);
     history?.commit();
     inputEl?.focus();
   }
@@ -477,7 +444,7 @@
     }
     if (event.key !== "Escape") return;
 
-    if (menuOpen || composerOpen) {
+    if (filtersOpen || composerOpen) {
       event.preventDefault();
       event.stopPropagation();
       dismissPopovers();
@@ -485,7 +452,7 @@
       return;
     }
 
-    if (event.target === inputEl && (inputValue || visualReferences.length)) {
+    if (event.target === inputEl && clearable) {
       event.preventDefault();
       event.stopPropagation();
       clear();
@@ -511,22 +478,19 @@
       .join(" ");
     value = `like:${expression ? ` ${expression}` : ""}${filters ? ` ${filters}` : ""}`;
   }
-
-  function dropVisualFiles(event: DragEvent): void {
-    if (parsed.scope !== "like") return;
-    const files = [...(event.dataTransfer?.files ?? [])];
-    if (!files.length) return;
-    event.preventDefault();
-    ondropvisualfiles?.(files);
-  }
 </script>
 
-{#snippet queryText(
-  query: string,
-)}{#each parseQuery(query).tokens as token, index (index)}{#if token.kind === "scope"}<span
-        class="recent-scope">{token.raw}</span
-      >{:else if token.kind === "text"}{token.raw}{:else}<span class="token">{token.raw}</span
-      >{/if}{/each}{/snippet}
+{#snippet queryText(query: string)}
+  {#each parseQuery(query).tokens as token, index (index)}
+    {#if token.kind === "scope"}
+      <span class="recent-scope">{token.raw}</span>
+    {:else if token.kind === "text"}
+      {token.raw}
+    {:else}
+      <span class="token">{token.raw}</span>
+    {/if}
+  {/each}
+{/snippet}
 
 <!-- Keyboard events are delegated from the search controls and the nested composer. -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
@@ -536,9 +500,8 @@
   role="search"
   {onkeydown}
   onfocusout={focusout}
-  ondragover={(event) => parsed.scope === "like" && event.preventDefault()}
-  ondrop={dropVisualFiles}
-  {@attach popoverDismiss(menuOpen || composerOpen || recentVisible, dismissPopovers)}
+  data-photo-drop
+  {@attach popoverDismiss(filtersOpen || composerOpen || listVisible, dismissPopovers)}
 >
   <div class="search-field">
     <div class="scope-control">
@@ -547,63 +510,23 @@
         type="button"
         aria-label={m.search_bar_scope_button_label({ scope: selectedScope.label })}
         title={m.search_bar_scope_button_title()}
-        aria-haspopup="menu"
-        aria-expanded={menuOpen}
-        onclick={toggleMenu}
+        aria-haspopup="listbox"
+        aria-expanded={listVisible}
+        onclick={toggleScopes}
       >
         <ScopeIcon size={12} aria-hidden="true" />
-        <span class="scope-label">{selectedScope.label}</span>
-        {#if parsed.scope === "like"}<span class="mobile-scope-label"
-            >{m.search_bar_mobile_scope_label()}</span
-          >{/if}
+        {#if parsed.scope !== "all"}<span>{selectedScope.label}</span>{/if}
         <ChevronDown size={11} aria-hidden="true" />
       </button>
-
-      {#if menuOpen || semanticSuggestion}
+      {#if semanticSuggestion}
         <div class="scope-popovers">
-          {#if menuOpen}
-            <div
-              class="scope-menu viewport-popup"
-              role="menu"
-              aria-label={m.search_bar_scope_menu_label()}
-            >
-              {#each scopeOptions as option (option.scope)}
-                <button
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={option.scope === parsed.scope}
-                  title={scopeTitle(option)}
-                  onclick={() => selectScope(option.scope)}
-                >
-                  <span class="scope-menu-mark" aria-hidden="true">
-                    {#if option.scope === parsed.scope}<Check size={11} />{/if}
-                  </span>
-                  <option.icon class="scope-menu-icon" size={13} aria-hidden="true" />
-                  <span class="scope-menu-label">{option.menuLabel}</span>
-                  <span class="scope-menu-prefix">{option.prefix}</span>
-                </button>
-              {/each}
-              <div class="scope-menu-separator" role="separator"></div>
-              <div class="scope-menu-heading">{m.search_bar_filters_heading()}</div>
-              {#each filterExamples as filter (filter.label)}
-                <button type="button" role="menuitem" onclick={() => insertFilter(filter.token)}>
-                  <span class="scope-menu-mark" aria-hidden="true"></span>
-                  <filter.icon class="scope-menu-icon" size={13} aria-hidden="true" />
-                  <span class="scope-menu-label">{filter.label}</span>
-                  <span class="scope-menu-prefix">{filter.prefix}</span>
-                </button>
-              {/each}
-            </div>
-          {/if}
-          {#if semanticSuggestion}
-            <div class="semantic-suggestion" role="status">
-              <TextSearch size={11} aria-hidden="true" />
-              <span>{m.search_bar_semantic_prompt()}</span>
-              <a href="#meaning-search" onclick={activateSemanticSearch}
-                >{m.search_bar_semantic_action()}</a
-              >
-            </div>
-          {/if}
+          <div class="semantic-suggestion" role="status">
+            <TextSearch size={11} aria-hidden="true" />
+            <span>{m.search_bar_semantic_prompt()}</span>
+            <a href="#meaning-search" onclick={activateSemanticSearch}>
+              {m.search_bar_semantic_action()}
+            </a>
+          </div>
         </div>
       {/if}
     </div>
@@ -612,10 +535,22 @@
       <!-- The hint rides a data attribute and a ::after rather than a trailing element: the
            backdrop is `white-space: pre`, so any markup added here prints its own indentation. -->
       <div class="input-backdrop" bind:this={backdropEl} data-hint={scopeHint} aria-hidden="true">
-        {#each inputTokens as token (token)}{#if token.kind === "scope" || token.kind === "date" || token.kind === "media" || token.kind === "folder" || token.kind === "path" || token.kind === "ext"}<span
-              class:token-invalid={token.kind === "date" && !token.valid}
-              class="token">{token.raw}</span
-            >{:else}{token.raw}{/if}{/each}
+        {#each inputTokens as token (token)}
+          {#if
+            token.kind === "scope" ||
+            token.kind === "date" ||
+            token.kind === "media" ||
+            token.kind === "folder" ||
+            token.kind === "path" ||
+            token.kind === "ext"
+          }
+            <span class:token-invalid={token.kind === "date" && !token.valid} class="token">
+              {token.raw}
+            </span>
+          {:else}
+            {token.raw}
+          {/if}
+        {/each}
       </div>
       <input
         bind:this={inputEl}
@@ -624,9 +559,11 @@
         onclick={() => {
           if (parsed.scope === "like" && !runtime.supportsImageTextQueries && !composerOpen)
             toggleComposer();
-          else if (!inputValue && !recentOpen) openRecent();
+          else if (!inputValue && !listOpen) openList("field");
         }}
-        oninput={() => (recentActive = -1)}
+        oninput={() => {
+          if (listOpen) openList("field");
+        }}
         onkeydown={(event) => {
           if (
             (event.key === "ArrowUp" || event.key === "ArrowDown") &&
@@ -641,7 +578,7 @@
             stepScope(event.key === "ArrowUp" ? -1 : 1);
             return;
           }
-          if (!event.isComposing && recentKeydown(event)) {
+          if (!event.isComposing && listKeydown(event)) {
             event.preventDefault();
             event.stopPropagation();
             return;
@@ -666,11 +603,11 @@
         aria-describedby={scopeHint ? hintId : undefined}
         role="combobox"
         aria-autocomplete="list"
-        aria-expanded={recentVisible}
-        aria-controls={recentId}
-        aria-activedescendant={recentVisible && recentActive >= 0
-          ? `${recentId}-${recentActive}`
-          : undefined}
+        aria-expanded={listVisible}
+        aria-controls={listId}
+        aria-activedescendant={
+          listVisible && listActive >= 0 ? `${listId}-${listActive}` : undefined
+        }
       />
       <span id={hintId} class="search-hint-accessible">{scopeHint.trim()}</span>
     </div>
@@ -690,21 +627,61 @@
       </button>
     {/if}
 
-    {#if parsed.scope === "like" && visualReferences.length}
+    {#if parsed.scope === "like"}
       <button
-        class="scope-button photo-reference-chip"
+        class={[
+          "scope-button",
+          "photo-reference-chip",
+          { "has-references": visualReferences.length },
+        ]}
         type="button"
-        aria-label={m.search_bar_reference_chip_label({ count: visualReferences.length })}
+        title={m.common_compose_visual_search()}
+        aria-label={
+          visualReferences.length
+            ? m.search_bar_reference_chip_label({ count: visualReferences.length })
+            : m.common_compose_visual_search()
+        }
         aria-expanded={composerOpen}
         aria-haspopup="dialog"
         onclick={toggleComposer}
       >
-        <span>{visualReferences.length}</span><Images size={12} aria-hidden="true" />
+        {#if visualReferences.length}<span>{visualReferences.length}</span>{/if}
+        <Images size={12} aria-hidden="true" />
         <ChevronDown size={11} aria-hidden="true" />
       </button>
     {/if}
 
-    {#if inputValue || visualReferences.length}
+    <div class="filter-control">
+      <button
+        class="scope-button filter-button"
+        type="button"
+        title={m.search_bar_filters_heading()}
+        aria-label={m.search_bar_filters_heading()}
+        aria-haspopup="menu"
+        aria-expanded={filtersOpen}
+        onclick={toggleFilters}
+      >
+        <Filter size={12} aria-hidden="true" />
+        <ChevronDown size={11} aria-hidden="true" />
+      </button>
+      {#if filtersOpen}
+        <div
+          class="scope-menu filter-menu viewport-popup"
+          role="menu"
+          aria-label={m.search_bar_filters_heading()}
+        >
+          {#each filterExamples as filter (filter.label)}
+            <button type="button" role="menuitem" onclick={() => insertFilter(filter.token)}>
+              <filter.icon class="scope-menu-icon" size={13} aria-hidden="true" />
+              <span class="scope-menu-label">{filter.label}</span>
+              <span class="scope-menu-prefix">{filter.prefix}</span>
+            </button>
+          {/each}
+        </div>
+      {/if}
+    </div>
+
+    {#if clearable}
       <button
         class="clear-button"
         type="button"
@@ -716,44 +693,77 @@
       </button>
     {/if}
 
-    {#if recentVisible}
+    {#if listVisible}
       <!-- Rows take the pointer but never focus, so the field keeps the caret and the keys.
            Keyboard access is the field's Up/Down/Enter/Delete via aria-activedescendant. -->
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div class="recent-popup" onpointerdown={(event) => event.preventDefault()}>
-        <ul id={recentId} role="listbox" aria-label={m.search_bar_recent_label()}>
-          {#each recentMatches as query, index (query)}
-            <!-- svelte-ignore a11y_click_events_have_key_events -->
-            <li
-              id="{recentId}-{index}"
-              role="option"
-              aria-selected={index === recentActive}
-              class={{ active: index === recentActive }}
-              title={query}
-              onpointerenter={() => (recentActive = index)}
-              onclick={() => runRecent(query)}
-            >
-              <span class="recent-text">{@render queryText(query)}</span>
-              <button
-                class="recent-remove"
-                type="button"
-                tabindex="-1"
-                title={m.search_bar_recent_remove()}
-                aria-label={m.search_bar_recent_remove()}
-                onclick={(event) => {
-                  event.stopPropagation();
-                  removeRecent(query);
-                }}
-              >
-                <X size={11} aria-hidden="true" />
-              </button>
-            </li>
-          {/each}
-        </ul>
-        <div class="recent-separator" role="separator"></div>
-        <button class="recent-clear" type="button" tabindex="-1" onclick={clearRecent}
-          >{m.search_bar_recent_clear()}</button
-        >
+        <div id={listId} role="listbox" aria-label={m.search_bar_input_label()}>
+          {#if scopeRows.length}
+            <ul role="group" aria-label={m.search_bar_scope_menu_label()}>
+              {#each scopeRows as option, index (option.scope)}
+                <!-- svelte-ignore a11y_click_events_have_key_events -->
+                <li
+                  id="{listId}-{index}"
+                  role="option"
+                  aria-selected={index === listActive}
+                  class={[
+                    "scope-row",
+                    { active: index === listActive, chosen: option.scope === parsed.scope },
+                  ]}
+                  title={scopeTitle(option)}
+                  onpointerenter={() => (listActive = index)}
+                  onclick={() => selectScope(option.scope)}
+                >
+                  <option.icon size={13} aria-hidden="true" />
+                  <span class="scope-row-label">{option.label}</span>
+                  <span class="scope-row-summary">{scopeSummary(option)}</span>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+          {#if recentRows.length}
+            {#if scopeRows.length}
+              <div class="recent-heading" aria-hidden="true">{m.search_bar_recent_label()}</div>
+            {/if}
+            <ul role="group" aria-label={m.search_bar_recent_label()}>
+              {#each recentRows as query, position (query)}
+                {@const index = scopeRows.length + position}
+                <!-- svelte-ignore a11y_click_events_have_key_events -->
+                <li
+                  id="{listId}-{index}"
+                  role="option"
+                  aria-selected={index === listActive}
+                  class={{ active: index === listActive }}
+                  title={query}
+                  onpointerenter={() => (listActive = index)}
+                  onclick={() => runRecent(query)}
+                >
+                  <span class="recent-text">{@render queryText(query)}</span>
+                  <button
+                    class="recent-remove"
+                    type="button"
+                    tabindex="-1"
+                    title={m.search_bar_recent_remove()}
+                    aria-label={m.search_bar_recent_remove()}
+                    onclick={(event) => {
+                      event.stopPropagation();
+                      removeRecent(query);
+                    }}
+                  >
+                    <X size={11} aria-hidden="true" />
+                  </button>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+        </div>
+        {#if recentRows.length}
+          <div class="recent-separator" role="separator"></div>
+          <button class="recent-clear" type="button" tabindex="-1" onclick={clearRecent}>
+            {m.search_bar_recent_clear()}
+          </button>
+        {/if}
       </div>
     {/if}
   </div>
@@ -762,9 +772,11 @@
       <button
         class="compose-chip"
         type="button"
-        title={visualReferences.length
-          ? m.search_bar_reference_chip_label({ count: visualReferences.length })
-          : undefined}
+        title={
+          visualReferences.length
+            ? m.search_bar_reference_chip_label({ count: visualReferences.length })
+            : undefined
+        }
         aria-expanded={composerOpen}
         aria-haspopup="dialog"
         onclick={toggleComposer}
@@ -772,11 +784,11 @@
         {#if visualReferences.length}
           <span class="mobile-photo-indicator"><Images size={12} aria-hidden="true" /></span>
         {/if}
-        <span
-          >{m.common_compose_visual_search()}{#if exampleCount}{m.common_separator()}{m.visual_composer_example_count(
-              { count: exampleCount },
-            )}{/if}</span
-        >
+        <span>
+          {m.common_compose_visual_search()}{#if exampleCount}
+            {m.common_separator()}{m.visual_composer_example_count({ count: exampleCount })}
+          {/if}
+        </span>
         <ChevronDown size={11} aria-hidden="true" />
       </button>
     </div>
@@ -800,7 +812,7 @@
       onclear={clear}
     />
   {/if}
-  {#if message && !menuOpen && !composerOpen}
+  {#if message && !filtersOpen && !composerOpen}
     <div class="search-message search-error" role="alert">
       <CircleAlert size={12} aria-hidden="true" />
       <div class="search-message-body">
@@ -808,17 +820,17 @@
         {#if messageHint}<span class="search-message-hint">{messageHint}</span>{/if}
       </div>
     </div>
-  {:else if setupText && !menuOpen}
+  {:else if setupText && !filtersOpen}
     <div class="search-message search-info" role="status">
       <Info size={12} aria-hidden="true" />
       <span>{setupText}</span>
       {#if !(imageNotice && preparingImages)}
-        <button class="ui-button" type="button" onclick={onopenlibrarymanager}
-          >{m.common_library_manager_ellipsis()}</button
-        >
+        <button class="ui-button" type="button" onclick={onopenlibrarymanager}>
+          {m.common_library_manager_ellipsis()}
+        </button>
       {/if}
     </div>
-  {:else if limitNotice && !menuOpen}
+  {:else if limitNotice && !filtersOpen}
     <div class="search-message search-info" role="status">
       <Info size={12} aria-hidden="true" />
       <span>{limitNotice}</span>
@@ -989,14 +1001,17 @@
   }
 
   .scope-control {
-    anchor-name: --search-scope;
-    anchor-scope: --search-scope;
     position: relative;
     flex: none;
   }
 
-  /* The menu and the semantic tab share one stacking container, so the tab follows an open menu
-     rather than covering it. */
+  .filter-control {
+    anchor-name: --search-filters;
+    anchor-scope: --search-filters;
+    position: relative;
+    flex: none;
+  }
+
   .scope-popovers {
     position: absolute;
     z-index: var(--z-popover);
@@ -1018,7 +1033,7 @@
     cursor: pointer;
   }
 
-  .photo-reference-chip {
+  .photo-reference-chip.has-references {
     border-color: var(--accent);
     background: var(--surface-hover);
     color: var(--text-primary);
@@ -1029,9 +1044,9 @@
     color: var(--text-primary);
   }
 
+  /* Phones have no room for the composer button inside the field. */
   .compose-chip-row {
-    display: flex;
-    height: 29px;
+    display: none;
     align-items: end;
     padding-left: var(--space-5);
   }
@@ -1067,15 +1082,15 @@
   }
 
   .scope-button:hover,
+  .scope-button[aria-expanded="true"],
   .clear-button:hover {
     border-color: var(--border);
     color: var(--text-primary);
   }
 
-  /* A Win32 popup menu: flat white field, hairline border, single-line rows, a check gutter on
-     the left and the typed prefix in the accelerator column on the right. */
+  /* A Win32 popup menu: flat white field, hairline border, single-line rows, and the typed text in
+     the accelerator column on the right. */
   .scope-menu {
-    --popup-anchor: --search-scope;
     --popup-width: 240px;
     display: grid;
     overflow: auto;
@@ -1085,13 +1100,21 @@
     box-shadow: var(--shadow-overlay);
   }
 
+  .filter-menu {
+    --popup-anchor: --search-filters;
+    position: absolute;
+    z-index: var(--z-popover);
+    top: calc(100% + var(--space-1));
+    right: 0;
+  }
+
   .scope-menu button {
     display: flex;
     height: 22px;
     align-items: center;
     gap: var(--space-6);
     width: 100%;
-    padding: 0 var(--space-6) 0 var(--space-2);
+    padding: 0 var(--space-6) 0 var(--space-4);
     border: 1px solid transparent;
     background: transparent;
     color: var(--text-primary);
@@ -1100,14 +1123,6 @@
     text-align: left;
     /* Menus keep the arrow cursor on Windows — the hand is a web convention. */
     cursor: default;
-  }
-
-  .scope-menu-mark {
-    display: inline-flex;
-    flex: none;
-    width: 13px;
-    justify-content: center;
-    color: var(--accent-active);
   }
 
   .scope-menu :global(.scope-menu-icon) {
@@ -1126,18 +1141,6 @@
 
   .scope-menu-prefix {
     flex: none;
-    color: var(--text-tertiary);
-    font-size: var(--font-size-sm);
-  }
-
-  .scope-menu-separator {
-    height: 1px;
-    margin: var(--space-2) var(--space-2) var(--space-2) 32px;
-    background: var(--border-subtle);
-  }
-
-  .scope-menu-heading {
-    padding: var(--space-2) var(--space-6) var(--space-1) 32px;
     color: var(--text-tertiary);
     font-size: var(--font-size-sm);
   }
@@ -1165,11 +1168,14 @@
     font-size: 12px;
   }
 
+  .recent-popup [role="listbox"] {
+    max-height: calc(16 * 22px);
+    overflow-y: auto;
+  }
+
   .recent-popup ul {
-    max-height: calc(10 * 22px);
     margin: 0;
     padding: 0;
-    overflow-y: auto;
     list-style: none;
   }
 
@@ -1192,6 +1198,37 @@
   .recent-clear:hover {
     border-color: var(--btn-border-hover);
     background: var(--surface-hover);
+  }
+
+  .scope-row :global(svg) {
+    flex: none;
+    color: var(--text-secondary);
+  }
+
+  .scope-row-label {
+    flex: none;
+    min-width: 76px;
+    white-space: nowrap;
+  }
+
+  .scope-row.chosen .scope-row-label {
+    font-weight: 600;
+  }
+
+  .scope-row-summary {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-secondary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .recent-heading {
+    margin-top: var(--space-2);
+    padding: var(--space-3) var(--space-4) var(--space-1);
+    border-top: 1px solid var(--border-subtle);
+    color: var(--text-tertiary);
+    font-size: var(--font-size-sm);
   }
 
   .recent-text {
@@ -1317,7 +1354,6 @@
     padding: 0;
   }
 
-  .mobile-scope-label,
   .mobile-photo-indicator {
     display: none;
   }
@@ -1338,6 +1374,9 @@
       height: 34px;
       line-height: 34px;
     }
+    .filter-control {
+      order: 2;
+    }
     .clear-button {
       order: 2;
       width: 28px;
@@ -1351,18 +1390,23 @@
     .scope-button {
       height: 30px;
     }
-    .scope-control:has(.mobile-scope-label) .scope-label,
     .photo-reference-chip {
       display: none;
     }
-    .mobile-scope-label {
-      display: inline;
+    .recent-popup li.scope-row {
+      height: auto;
+      min-height: 30px;
+      padding-block: var(--space-3);
+    }
+    .scope-row-summary {
+      white-space: normal;
     }
     .mobile-photo-indicator {
       display: inline-flex;
       align-items: center;
     }
     .compose-chip-row {
+      display: flex;
       height: 34px;
     }
     .compose-chip {

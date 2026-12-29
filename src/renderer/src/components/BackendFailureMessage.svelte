@@ -94,15 +94,21 @@
         {/snippet}
       </ParaglideMessage>
     </p>
-    {#if savedPath}<p role="status">
+    {#if savedPath}
+      <p role="status">
         {m.backend_failure_diagnostics_saved({ path: savedPath })}
-      </p>{/if}
-    {#if restartError}<p role="alert">
+      </p>
+    {/if}
+    {#if restartError}
+      <p role="alert">
         {m.backend_failure_restart_failed({ reason: restartError })}
-      </p>{/if}
-    {#if collectionError}<p role="alert">
+      </p>
+    {/if}
+    {#if collectionError}
+      <p role="alert">
         {m.backend_failure_save_diagnostics_failed({ reason: collectionError })}
-      </p>{/if}
+      </p>
+    {/if}
   </div>
 </AppMessage>
 

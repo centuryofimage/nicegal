@@ -1,5 +1,7 @@
 export interface GalleryShortcutActions {
   focusSearch: () => void;
+  /** An arrow key with nothing focused moves into the gallery. False while something covers it. */
+  focusGallery: () => boolean;
   toggleInfo: () => void;
   closeInfo: () => void;
   /** Closes the viewer or clears the selection; false when there was neither. */
@@ -62,6 +64,17 @@ export function createGalleryShortcutHandler(
     }
 
     const target = event.target;
+    if (
+      event.key.startsWith("Arrow") &&
+      target === document.body &&
+      !command &&
+      !event.altKey &&
+      !event.shiftKey &&
+      actions.focusGallery()
+    ) {
+      event.preventDefault();
+      return;
+    }
     if (
       event.key.toLowerCase() === "i" &&
       !document.fullscreenElement &&

@@ -32,6 +32,7 @@ import {
   type ResolvedFileTarget,
 } from "./file-actions";
 import { openFolderLabel, resolveFolderTarget } from "./folder-actions";
+import { downloadImage } from "./image-download";
 
 export interface NativeIpcContext {
   isTrustedSender: IpcSenderValidator;
@@ -172,6 +173,10 @@ export function registerNativeIpc(context: NativeIpcContext): void {
         bytesBase64: bytes.toString("base64"),
       };
     },
+  );
+
+  handleTrustedIpc(IPC_CHANNELS.native.downloadImage, context.isTrustedSender, (_event, url) =>
+    downloadImage(url),
   );
 
   handleTrustedIpc(

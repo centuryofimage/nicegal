@@ -64,18 +64,18 @@
 >
   <p id="remove-folder-title" class="title">{m.remove_folder_flyout_title({ name })}</p>
   <p id="remove-folder-note">{m.remove_folder_flyout_note()}</p>
-  <label
-    ><input
+  <label>
+    <input
       type="checkbox"
       bind:checked={deleteIndexedData}
       disabled={removing}
-    />{m.remove_folder_flyout_delete_data()}</label
-  >
+    />{m.remove_folder_flyout_delete_data()}
+  </label>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   <div class="actions">
-    <button class="ui-button ui-button-primary remove" onclick={remove} disabled={removing}
-      >{m.remove_folder_flyout_remove()}</button
-    >
+    <button class="ui-button ui-button-primary remove" onclick={remove} disabled={removing}>
+      {m.remove_folder_flyout_remove()}
+    </button>
     <button class="ui-button" onclick={onclose} disabled={removing}>{m.common_cancel()}</button>
   </div>
 </div>

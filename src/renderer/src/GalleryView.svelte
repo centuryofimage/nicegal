@@ -1,13 +1,14 @@
 <script lang="ts">
   import PanelLeft from "@lucide/svelte/icons/panel-left";
   import PanelRight from "@lucide/svelte/icons/panel-right";
-  import { onDestroy, untrack } from "svelte";
+  import { onDestroy, tick, untrack } from "svelte";
 
   import { m } from "../../shared/paraglide/messages.js";
   import AppMessage from "./components/AppMessage.svelte";
   import AppShell from "./components/AppShell.svelte";
   import BackendFailureMessage from "./components/BackendFailureMessage.svelte";
   import DetailView from "./components/DetailView.svelte";
+  import FileDropTarget from "./components/FileDropTarget.svelte";
   import GalleryDialogs from "./components/GalleryDialogs.svelte";
   import GallerySizeSlider from "./components/GallerySizeSlider.svelte";
   import GalleryToolbar from "./components/GalleryToolbar.svelte";
@@ -28,6 +29,7 @@
   import { createLibraryViewController } from "./lib/library-view.svelte";
   import { isRemote } from "./lib/platform";
   import { hasOpenPopover } from "./lib/popover-dismiss";
+  import { parseQuery, withScope } from "./lib/search-query";
   import { galleryLayoutState, settings } from "./lib/settings.svelte";
   import { phoneWidth } from "./lib/viewport";
 
@@ -111,6 +113,11 @@
   );
   const handleKeydown = createGalleryShortcutHandler({
     focusSearch: () => toolbarControls?.focusSearch(),
+    focusGallery: () => {
+      if (view.detailItem || view.activeDialog) return false;
+      gallery?.focusCurrent();
+      return true;
+    },
     toggleInfo,
     closeInfo,
     dismissView: view.dismissSelectionOrDetail,
@@ -143,6 +150,27 @@
     const index = view.detailIndex;
     if (index !== null) untrack(() => gallery?.revealIndex(index));
   });
+  // Closing the viewer removes the focused element; the arrow keys continue from the item viewed.
+  $effect(() => {
+    const index = view.detailIndex;
+    if (index === null) return;
+    return () => {
+      void tick().then(() => {
+        if (!view.detailItem && document.activeElement === document.body)
+          void gallery?.focusIndex(index);
+      });
+    };
+  });
+  const noResults = $derived(
+    view.searchView.filtering &&
+      view.searchView.matchTotal === 0 &&
+      !ocrSearch.pending &&
+      !catalog.loading &&
+      !ocrSearch.setupMessage &&
+      !ocrSearch.error &&
+      !ocrSearch.queryHint,
+  );
+  const searchScope = $derived(parseQuery(ocrSearch.query).scope);
   onDestroy(() => view.dispose());
 </script>
 
@@ -154,14 +182,14 @@
 />
 <svelte:document
   onvisibilitychange={() =>
-    document.visibilityState === "visible" && commands.checkForChanges("automatic")}
+    document.visibilityState === "visible" && commands.checkForChanges("automatic")
+  }
 />
 
 {#snippet toolbar()}
   <GalleryToolbar
     bind:this={toolbarControls}
     {view}
-    onsection={(key) => gallery?.scrollToSection(key)}
     start={phoneWidth.current ? paneToggles : undefined}
   />
 {/snippet}
@@ -176,9 +204,11 @@
 <!-- Pane toggles sit in the status bar, or in the toolbar at phone width. -->
 {#snippet librariesToggle()}
   <button
-    class={phoneWidth.current
-      ? ["app-toolbar-button", "app-toolbar-text-button", { active: view.librariesPaneOpen }]
-      : "status-pane-toggle status-pane-toggle-start"}
+    class={
+      phoneWidth.current
+        ? ["app-toolbar-button", "app-toolbar-text-button", { active: view.librariesPaneOpen }]
+        : "status-pane-toggle status-pane-toggle-start"
+    }
     aria-controls="libraries-pane"
     aria-pressed={view.librariesPaneOpen}
     disabled={Boolean(view.detailItem)}
@@ -192,9 +222,11 @@
 {#snippet infoToggle()}
   <button
     bind:this={infoButton}
-    class={phoneWidth.current
-      ? ["app-toolbar-button", "app-toolbar-text-button", { active: infoOpen }]
-      : "status-pane-toggle"}
+    class={
+      phoneWidth.current
+        ? ["app-toolbar-button", "app-toolbar-text-button", { active: infoOpen }]
+        : "status-pane-toggle"
+    }
     aria-controls="metadata-panel"
     aria-pressed={infoOpen}
     title={m.gallery_info_toggle_tooltip()}
@@ -237,11 +269,11 @@
           snippets={ocrSearch.displaySnippets}
           matchTimes={ocrSearch.matchingFrameTimes}
           matchScores={$settings.matchScores ? ocrSearch.vectorMatches : null}
-          matchAreas={$settings.matchAreas &&
-          runtime.imageModelVisualizes &&
-          catalog.backendStatus.ready
-            ? ocrSearch.visualImageQuery
-            : null}
+          matchAreas={
+            $settings.matchAreas && runtime.imageModelVisualizes && catalog.backendStatus.ready
+              ? ocrSearch.visualImageQuery
+              : null
+          }
           matchAreaModel={runtime.imageModel?.activeModel ?? ""}
           matchAreaScores={ocrSearch.vectorMatches}
           onmappingchange={(active) => (mappingPatches = active)}
@@ -268,56 +300,94 @@
           onSeek={view.handleSeek}
         />
       </div>
-      {#if application.problem}<AppMessage
+      {#if application.problem}
+        <AppMessage
           title={application.problem.title}
           guidance={application.problem.guidance}
           message={application.problem.message}
           placement="overlay"
           actionLabel={application.problem.retry ? m.common_try_again() : m.common_dismiss()}
           onaction={application.problem.retry ? commands.retryStartup : commands.dismissProblem}
-        />{:else if !catalog.backendStatus.ready && !catalog.backendStatus.error}<AppMessage
+        />
+      {:else if !catalog.backendStatus.ready && !catalog.backendStatus.error}
+        <AppMessage
           title={m.gallery_starting_title()}
           message={m.gallery_starting_message()}
           placement="overlay"
           tone="neutral"
-        />{:else if !catalog.backendStatus.ready && catalog.backendStatus.error}<BackendFailureMessage
-          error={catalog.backendStatus.error}
-        />{:else if catalog.loadError}<AppMessage
+        />
+      {:else if !catalog.backendStatus.ready && catalog.backendStatus.error}
+        <BackendFailureMessage error={catalog.backendStatus.error} />
+      {:else if catalog.loadError}
+        <AppMessage
           title={m.gallery_load_error_title()}
           guidance={m.gallery_load_error_guidance()}
           actionLabel={m.common_try_again()}
           onaction={() => catalog.refresh()}
           message={catalog.loadError}
           placement="overlay"
-        />{:else if offline.length}<AppMessage
+        />
+      {:else if offline.length}
+        <AppMessage
           title={m.gallery_folders_offline_title({ count: offline.length })}
           message={offline.map((folder) => folder.hostPath ?? folder.path).join(", ")}
           guidance={m.gallery_folders_offline_guidance()}
           actionLabel={m.common_try_again()}
           onaction={() =>
             catalog.selectedId !== null &&
-            commands.scanLibrary(catalog.selectedId, { pendingOnly: true })}
+            commands.scanLibrary(catalog.selectedId, { pendingOnly: true })
+          }
           placement="overlay"
-        />{:else if catalog.librariesLoaded && catalog.selectedId === null}<AppMessage
+        />
+      {:else if catalog.librariesLoaded && catalog.selectedId === null}
+        <AppMessage
           title={m.gallery_no_library_title()}
-          message={isRemote()
-            ? m.gallery_no_library_remote_message()
-            : m.gallery_no_library_message()}
+          message={
+            isRemote() ? m.gallery_no_library_remote_message() : m.gallery_no_library_message()
+          }
           placement="overlay"
           tone="neutral"
           actionLabel={isRemote() ? undefined : m.gallery_choose_media_folder_button()}
           onaction={view.addLibrary}
-        />{:else if !catalog.loading && catalog.items.length === 0 && catalog.selectedLibrary}<AppMessage
+        />
+      {:else if !catalog.loading && catalog.items.length === 0 && catalog.selectedLibrary}
+        <AppMessage
           title={m.gallery_empty_library_title()}
-          message={jobs.scanState(catalog.selectedLibrary.id)
-            ? m.gallery_empty_library_scanning()
-            : m.gallery_empty_library_message()}
+          message={
+            jobs.scanState(catalog.selectedLibrary.id)
+              ? m.gallery_empty_library_scanning()
+              : m.gallery_empty_library_message()
+          }
           placement="overlay"
           tone="neutral"
           actionLabel={m.gallery_edit_library_button()}
           onaction={() => view.editLibrary(catalog.selectedLibrary!.id)}
-        />{/if}
-      {#if jobs.failure && catalog.backendStatus.ready && !catalog.loadError && !application.problem}
+        />
+      {:else if noResults}
+        <AppMessage
+          title={m.gallery_no_results_title()}
+          message={
+            searchScope === "all"
+              ? m.gallery_no_results_message()
+              : m.gallery_no_results_scope_message()
+          }
+          placement="overlay"
+          tone="neutral"
+          actionLabel={
+            searchScope === "all"
+              ? m.common_clear_search()
+              : m.gallery_no_results_search_all_button()
+          }
+          onaction={() =>
+            searchScope === "all"
+              ? view.clearSearch()
+              : (ocrSearch.query = withScope(ocrSearch.query, "all"))
+          }
+        />
+      {/if}
+      {#if
+        jobs.failure && catalog.backendStatus.ready && !catalog.loadError && !application.problem
+      }
         <AppMessage
           title={jobs.failure.title}
           guidance={jobs.failure.guidance}
@@ -341,12 +411,13 @@
           {#key originalUrlOf(view.detailItem)}
             <DetailView
               item={view.detailItem}
-              initialPlayback={initialVideoPlayback?.id === view.detailItem.id
-                ? initialVideoPlayback
-                : null}
+              initialPlayback={
+                initialVideoPlayback?.id === view.detailItem.id ? initialVideoPlayback : null
+              }
               hasPrev={view.detailIndex !== null && view.detailIndex > 0}
-              hasNext={view.detailIndex !== null &&
-                view.detailIndex < view.filteredItems.length - 1}
+              hasNext={
+                view.detailIndex !== null && view.detailIndex < view.filteredItems.length - 1
+              }
               onclose={() => {
                 initialVideoPlayback = null;
                 view.closeDetail();
@@ -377,9 +448,9 @@
     {#if infoOpen}
       <MetadataPanel
         asset={inspectedAsset}
-        vectorMatch={inspectedAsset
-          ? (ocrSearch.vectorMatches.get(inspectedAsset.id) ?? null)
-          : null}
+        vectorMatch={
+          inspectedAsset ? (ocrSearch.vectorMatches.get(inspectedAsset.id) ?? null) : null
+        }
         selectedCount={view.gallerySelection.count}
         ready={catalog.backendStatus.ready}
         onclose={closeInfo}
@@ -395,9 +466,11 @@
     {#if !view.detailItem}
       <StatusBar
         libraryName={view.libraryName}
-        libraryTitle={catalog.selectedLibrary?.include
-          .map((folder) => folder.hostPath ?? folder.path)
-          .join("\n") ?? ""}
+        libraryTitle={
+          catalog.selectedLibrary?.include
+            .map((folder) => folder.hostPath ?? folder.path)
+            .join("\n") ?? ""
+        }
         hasLibrary={catalog.selectedId !== null}
         matchedCount={view.searchView.matchTotal}
         totalCount={catalog.items.length}
@@ -430,9 +503,9 @@
       {#if view.detailStatus?.loading}
         <span class="status-segment viewer-meta" role="status">{m.common_loading()}</span>
       {:else if view.detailStatus?.failed}
-        <span class="status-segment viewer-error" role="status"
-          >{m.gallery_viewer_load_failed_status()}</span
-        >
+        <span class="status-segment viewer-error" role="status">
+          {m.gallery_viewer_load_failed_status()}
+        </span>
       {:else if view.detailStatus?.zoom}
         <span class="status-segment viewer-meta" aria-live="polite">{view.detailStatus.zoom}</span>
       {/if}
@@ -444,11 +517,13 @@
 {/snippet}
 
 {#snippet modals()}
+  <FileDropTarget {view} />
   <GalleryDialogs
     {view}
     {thumbnailFailures}
     onretrythumbnails={() =>
-      gallery?.retryThumbnails(thumbnailFailures.map((failure) => failure.assetId))}
+      gallery?.retryThumbnails(thumbnailFailures.map((failure) => failure.assetId))
+    }
   />
 {/snippet}
 

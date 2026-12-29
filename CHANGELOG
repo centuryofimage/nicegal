@@ -1,2 +1,7 @@
+- drop an image anywhere in the window, or paste an image or image link, to search by it
+- redesign search modes
+- arrow keys move around the gallery
+- searches with no matches have clearer ui
+- the window remembers its size and position
+- fix a crash in remote access when a phone or browser drops its connection
 - update dependencies
-- release two translations (unreviewed translations!!)

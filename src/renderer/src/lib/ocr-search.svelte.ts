@@ -399,12 +399,14 @@ export class OcrSearchController {
     else this.meaningMinMatchPercentile = value;
   }
 
-  /** Whether the search options strip has anything to offer for the current query. */
+  /** Whether there is something to search for: text, or a visual example in use. */
+  get hasSearch(): boolean {
+    return Boolean(this.searchBody || this.activeVisualReferences.length);
+  }
+
+  /** Whether the current search has a relevance order to sort by. */
   get rankable(): boolean {
-    return (
-      Boolean(this.searchBody || this.activeVisualReferences.length) &&
-      isRankableScope(this.parsed.scope)
-    );
+    return this.hasSearch && isRankableScope(this.parsed.scope);
   }
 
   private get activeVisualReferences(): VisualReferenceTerm[] {
@@ -421,12 +423,7 @@ export class OcrSearchController {
     replace = false,
   ): void {
     if (!items.length) return;
-    if (replace) {
-      this.resetVisualSearch();
-      this.query = "like:";
-    } else {
-      this.query = withScope(this.query, "like");
-    }
+    this.enterVisualSearch(replace);
     const known = new Set(this.visualReferences.map((reference) => reference.id));
     this.setVisualReferences([
       ...this.visualReferences,
@@ -444,9 +441,9 @@ export class OcrSearchController {
     this.composerOpen = !replace;
   }
 
-  addExternalReferences(items: readonly ExternalVisualReference[]): void {
+  addExternalReferences(items: readonly ExternalVisualReference[], replace = false): void {
     if (!items.length) return;
-    this.query = withScope(this.query, "like");
+    this.enterVisualSearch(replace);
     this.setVisualReferences([
       ...this.visualReferences,
       ...items.map((item, index) => ({
@@ -458,7 +455,17 @@ export class OcrSearchController {
         strength: 1,
       })),
     ]);
-    this.composerOpen = true;
+    this.composerOpen = !replace;
+  }
+
+  /** `replace` drops the current query and examples; otherwise they are kept. */
+  private enterVisualSearch(replace: boolean): void {
+    if (replace) {
+      this.resetVisualSearch();
+      this.query = "like:";
+    } else {
+      this.query = withScope(this.query, "like");
+    }
   }
 
   /** Relevance keeps the visual ranking intact; Date exposes the similarity cutoff. All's

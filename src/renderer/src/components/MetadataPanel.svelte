@@ -90,9 +90,9 @@
 <aside id="metadata-panel" class="metadata-panel" aria-labelledby="metadata-heading">
   <header>
     <h2 id="metadata-heading">{m.metadata_panel_heading()}</h2>
-    <button class="ui-button" aria-label={m.metadata_panel_close_label()} onclick={onclose}
-      >{m.common_close()}</button
-    >
+    <button class="ui-button" aria-label={m.metadata_panel_close_label()} onclick={onclose}>
+      {m.common_close()}
+    </button>
   </header>
   <div class="metadata-body">
     {#if !ready}
@@ -144,16 +144,18 @@
           <dd>{date(info.asset.modifiedNs)}</dd>
           <dt>{m.metadata_panel_captured()}</dt>
           <dd>{date(info.asset.captureNs)}</dd>
-          {#if info.asset.animated}<dt>{m.metadata_panel_animation()}</dt>
+          {#if info.asset.animated}
+            <dt>{m.metadata_panel_animation()}</dt>
             <dd>
               {info.asset.frameCount === null
                 ? m.metadata_panel_unknown()
                 : m.metadata_panel_frames({
                     frames: info.asset.frameCount,
-                  })}{#if info.asset.durationMs !== null}{m.common_separator()}{seconds(
-                  info.asset.durationMs,
-                )}{/if}
-            </dd>{/if}
+                  })}{#if info.asset.durationMs !== null}
+                {m.common_separator()}{seconds(info.asset.durationMs)}
+              {/if}
+            </dd>
+          {/if}
           <dt>{m.metadata_panel_attributes()}</dt>
           <dd>
             {["missing", "unavailable"].includes(info.file.sourceState)
@@ -195,7 +197,8 @@
               aria-label={m.metadata_panel_recognized_text_heading()}
               readonly
               spellcheck={false}
-              value={info.ocrText}></textarea>
+              value={info.ocrText}
+            ></textarea>
           {:else if info.ocrState === "indexed"}
             <p>{m.metadata_panel_no_text_found()}</p>
           {:else}
@@ -206,8 +209,10 @@
         {#if info.asset.mediaKind === "image" && info.file.exif.length}
           <h3>{m.metadata_panel_exif_heading()}</h3>
           <dl>
-            {#each info.file.exif as field (field.label)}<dt>{field.label}</dt>
-              <dd>{field.value}</dd>{/each}
+            {#each info.file.exif as field (field.label)}
+              <dt>{field.label}</dt>
+              <dd>{field.value}</dd>
+            {/each}
           </dl>
         {/if}
         {#if info.file.error}
@@ -246,18 +251,22 @@
             {#if info.asset.mediaKind === "image"}
               <dt>OCR</dt>
               <dd>
-                {{ indexed: "Ready", stale: "Needs update", notIndexed: "Not prepared" }[
-                  info.ocrState
-                ]}
+                {
+                  { indexed: "Ready", stale: "Needs update", notIndexed: "Not prepared" }[
+                    info.ocrState
+                  ]
+                }
               </dd>
               <dt>Related text</dt>
               <dd>
-                {{
-                  embedded: "Ready",
-                  noText: "No text found",
-                  pending: "Pending",
-                  notIndexed: "Needs text recognition",
-                }[info.textState]}
+                {
+                  {
+                    embedded: "Ready",
+                    noText: "No text found",
+                    pending: "Pending",
+                    notIndexed: "Needs text recognition",
+                  }[info.textState]
+                }
               </dd>
             {/if}
             <dt>Image search</dt>
@@ -372,7 +381,8 @@
       bottom: 0;
       right: 0;
       width: min(var(--metadata-panel-width), 100%);
-      z-index: var(--z-popover);
+      /* Over the gallery and its messages, under menus opened from the toolbar. */
+      z-index: calc(var(--z-popover) - 1);
       box-shadow: var(--shadow-overlay);
     }
   }

@@ -160,12 +160,13 @@
           >
             <span class="library-label">
               <strong>{library.displayName}</strong>
-              {#if duplicate}<span class="duplicate">{m.libraries_manager_duplicate_folder()}</span
-                >{/if}
+              {#if duplicate}
+                <span class="duplicate">{m.libraries_manager_duplicate_folder()}</span>
+              {/if}
             </span>
-            <span class="library-paths"
-              >{library.include.map((folder) => folder.hostPath ?? folder.path).join(" · ")}</span
-            >
+            <span class="library-paths">
+              {library.include.map((folder) => folder.hostPath ?? folder.path).join(" · ")}
+            </span>
             <span class="library-summary">
               {status && !status.loading
                 ? `${m.libraries_manager_file_count({ count: status.cataloged })} · `
@@ -182,15 +183,17 @@
           onclick={() => void add()}
           title={isRemote() ? desktopOnlyTitle() : undefined}
           disabled={createBusy || !catalog.backendStatus.ready || isRemote()}
-          >{m.libraries_manager_new_library()}</button
         >
+          {m.libraries_manager_new_library()}
+        </button>
         <button
           class="ui-button"
           onclick={() => void prepareRemoval()}
           title={isRemote() ? desktopOnlyTitle() : undefined}
           disabled={!selected || navigationBusy || isRemote()}
-          >{m.libraries_manager_remove_library()}</button
         >
+          {m.libraries_manager_remove_library()}
+        </button>
         {#if createError}<p class="error" role="alert">{createError}</p>{/if}
       </div>
     </aside>
@@ -209,27 +212,31 @@
               class="ui-button stop-job"
               onclick={() => void stopJob()}
               disabled={stoppingJob || jobs.active?.status === "cancelling"}
-              >{stoppingJob || jobs.active?.status === "cancelling"
-                ? m.libraries_manager_stopping_jobs()
-                : m.libraries_manager_stop_jobs()}</button
             >
+              {stoppingJob || jobs.active?.status === "cancelling"
+                ? m.libraries_manager_stopping_jobs()
+                : m.libraries_manager_stop_jobs()}
+            </button>
           {/if}
           {#if removeError}<p class="error" role="alert">{removeError}</p>{/if}
           <div class="remove-actions">
             <button
               class="ui-button"
               onclick={() => void remove(false)}
-              disabled={removeBusy || jobs.running}>{m.libraries_manager_remove_keep_data()}</button
+              disabled={removeBusy || jobs.running}
             >
+              {m.libraries_manager_remove_keep_data()}
+            </button>
             <button
               class="ui-button"
               onclick={() => void remove(true)}
               disabled={removeBusy || jobs.running}
-              >{m.libraries_manager_remove_delete_data()}</button
             >
-            <button class="ui-button" onclick={() => (removing = null)} disabled={removeBusy}
-              >{m.common_cancel()}</button
-            >
+              {m.libraries_manager_remove_delete_data()}
+            </button>
+            <button class="ui-button" onclick={() => (removing = null)} disabled={removeBusy}>
+              {m.common_cancel()}
+            </button>
           </div>
         </section>
       {:else if selected}

@@ -215,6 +215,7 @@ export function createRemoteBridge(): NicegalBridge {
       window.open(url, "_blank", "noopener,noreferrer");
     },
     chooseVisualSearchImage: chooseImageFile,
+    downloadImage: atThePc(() => m.remote_at_pc_image_links()),
     onAddToVisualSearch: () => () => undefined,
     showFileContextMenu: async () => undefined,
     showFolderContextMenu: async () => null,

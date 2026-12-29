@@ -88,9 +88,9 @@
 <section class="settings-group" aria-labelledby="remote-title">
   <h2 id="remote-title">{m.common_remote_access()}</h2>
   <label class="row">
-    <span class="setting-label"
-      >{m.remote_access_allow_label()}<small>{m.remote_access_allow_hint()}</small></span
-    >
+    <span class="setting-label">
+      {m.remote_access_allow_label()}<small>{m.remote_access_allow_hint()}</small>
+    </span>
     <input
       type="checkbox"
       checked={status?.enabled ?? false}
@@ -99,12 +99,13 @@
     />
   </label>
   <label class="row">
-    <span class="setting-label"
-      >{m.remote_access_https_label()}<small>{m.remote_access_https_hint()}</small
-      >{#if status && !status.https}<small class="recommend"
-          >{m.remote_access_https_recommend()}</small
-        >{/if}</span
-    >
+    <span class="setting-label">
+      {m.remote_access_https_label()}<small>{m.remote_access_https_hint()}</small>{#if
+        status && !status.https
+      }
+        <small class="recommend">{m.remote_access_https_recommend()}</small>
+      {/if}
+    </span>
     <input
       type="checkbox"
       checked={status?.https ?? false}
@@ -114,16 +115,17 @@
   </label>
   {#if status?.https && status.running}
     <div class="row certificate-row">
-      <span class="setting-label"
-        >{m.remote_access_first_visit()}<small>{m.remote_access_first_visit_hint()}</small></span
-      >
+      <span class="setting-label">
+        {m.remote_access_first_visit()}<small>{m.remote_access_first_visit_hint()}</small>
+      </span>
     </div>
     {#if status.certificateFingerprint}
       <div class="row certificate-row">
-        <span class="setting-label"
-          >{m.remote_access_fingerprint_label()}<small>{m.remote_access_fingerprint_hint()}</small
-          ><span class="fingerprint">{status.certificateFingerprint}</span></span
-        >
+        <span class="setting-label">
+          {m.remote_access_fingerprint_label()}<small>
+            {m.remote_access_fingerprint_hint()}
+          </small><span class="fingerprint">{status.certificateFingerprint}</span>
+        </span>
       </div>
     {/if}
   {/if}
@@ -132,9 +134,9 @@
   {/if}
   {#if status?.running}
     <div class="row address-row">
-      <span class="setting-label"
-        >{m.remote_access_open_on_device()}<small>{m.remote_access_wifi_hint()}</small></span
-      >
+      <span class="setting-label">
+        {m.remote_access_open_on_device()}<small>{m.remote_access_wifi_hint()}</small>
+      </span>
       <span class="addresses">
         {#each status.urls as url, index (url)}
           <span class={["address", index > 0 && "secondary"]}>{url}</span>
@@ -145,24 +147,25 @@
     </div>
     <div class="row">
       {#if status.pairingCode}
-        <span class="setting-label"
-          >{m.common_pairing_code()}<small
-            >{m.remote_access_pairing_code_hint({
+        <span class="setting-label">
+          {m.common_pairing_code()}<small>
+            {m.remote_access_pairing_code_hint({
               time: time(status.pairingExpiresAt ?? 0),
-            })}</small
-          ></span
-        >
+            })}
+          </small>
+        </span>
         <span class="pairing-code" aria-live="polite">{status.pairingCode}</span>
       {:else}
-        <span class="setting-label"
-          >{m.remote_access_pair_device()}<small>{m.remote_access_pair_device_hint()}</small></span
-        >
+        <span class="setting-label">
+          {m.remote_access_pair_device()}<small>{m.remote_access_pair_device_hint()}</small>
+        </span>
         <button
           class="ui-button"
           disabled={busy}
           onclick={() => run(() => window.nicegal.remote.renewPairingCode())}
-          >{m.remote_access_pair_device()}</button
         >
+          {m.remote_access_pair_device()}
+        </button>
       {/if}
     </div>
   {/if}
@@ -171,20 +174,26 @@
     <ul class="devices">
       {#each status.devices as device (device.id)}
         <li class="row">
-          <span class="setting-label"
-            ><span
-              >{device.name}{#each status.connected.filter((c) => c.deviceId === device.id) as connection (connection.browser)}<span
-                  class="connected"
-                  >{m.remote_access_connected_in({ browser: connection.browser })}</span
-                >{/each}</span
-            ><small>{pairedSummary(device)}</small></span
-          >
+          <span class="setting-label">
+            <span>
+              {device.name}{#each
+                status.connected.filter(
+                  (c) => c.deviceId === device.id,
+                ) as connection (connection.browser)
+              }
+                <span class="connected">
+                  {m.remote_access_connected_in({ browser: connection.browser })}
+                </span>
+              {/each}
+            </span><small>{pairedSummary(device)}</small>
+          </span>
           <button
             class="ui-button"
             disabled={busy}
             onclick={() => run(() => window.nicegal.remote.removeDevice(device.id))}
-            >{m.remote_access_remove_device()}</button
           >
+            {m.remote_access_remove_device()}
+          </button>
         </li>
       {/each}
     </ul>
@@ -195,10 +204,9 @@
 <section class="settings-group" aria-labelledby="background-title">
   <h2 id="background-title">{m.remote_access_background_heading()}</h2>
   <label class="row">
-    <span class="setting-label"
-      >{m.remote_access_minimize_to_tray()}<small>{m.remote_access_minimize_to_tray_hint()}</small
-      ></span
-    >
+    <span class="setting-label">
+      {m.remote_access_minimize_to_tray()}<small>{m.remote_access_minimize_to_tray_hint()}</small>
+    </span>
     <input
       type="checkbox"
       checked={status?.background.minimizeToTray ?? false}
@@ -207,9 +215,9 @@
     />
   </label>
   <label class="row">
-    <span class="setting-label"
-      >{m.remote_access_close_to_tray()}<small>{m.remote_access_close_to_tray_hint()}</small></span
-    >
+    <span class="setting-label">
+      {m.remote_access_close_to_tray()}<small>{m.remote_access_close_to_tray_hint()}</small>
+    </span>
     <input
       type="checkbox"
       checked={status?.background.closeToTray ?? false}
@@ -218,13 +226,13 @@
     />
   </label>
   <label class="row">
-    <span class="setting-label"
-      >{m.remote_access_open_at_login()}<small
-        >{status && !status.background.openAtLoginAvailable
+    <span class="setting-label">
+      {m.remote_access_open_at_login()}<small>
+        {status && !status.background.openAtLoginAvailable
           ? m.remote_access_open_at_login_available()
-          : m.remote_access_open_at_login_tray()}</small
-      ></span
-    >
+          : m.remote_access_open_at_login_tray()}
+      </small>
+    </span>
     <input
       type="checkbox"
       checked={status?.background.openAtLogin ?? false}

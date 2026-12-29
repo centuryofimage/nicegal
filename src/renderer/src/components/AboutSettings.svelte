@@ -81,12 +81,12 @@
     <dd>{appInfo?.backendCommit ?? m.common_loading()}</dd>
   </dl>
   <p class="about-links">
-    <a href="https://github.com/centuryofimage/nicegal" onclick={openLink}
-      >{m.about_settings_frontend_source_link()}</a
-    >
-    <a href="https://github.com/centuryofimage/nicegal-server" onclick={openLink}
-      >{m.about_settings_backend_source_link()}</a
-    >
+    <a href="https://github.com/centuryofimage/nicegal" onclick={openLink}>
+      {m.about_settings_frontend_source_link()}
+    </a>
+    <a href="https://github.com/centuryofimage/nicegal-server" onclick={openLink}>
+      {m.about_settings_backend_source_link()}
+    </a>
   </p>
   <p>
     <ParaglideMessage message={m.about_settings_license_summary} inputs={{}}>
@@ -94,21 +94,21 @@
         <a href="https://opensource.org/license/mit" onclick={openLink}>{@render children?.()}</a>
       {/snippet}
       {#snippet agpl({ children })}
-        <a href="https://www.gnu.org/licenses/agpl-3.0.html" onclick={openLink}
-          >{@render children?.()}</a
-        >
+        <a href="https://www.gnu.org/licenses/agpl-3.0.html" onclick={openLink}>
+          {@render children?.()}
+        </a>
       {/snippet}
     </ParaglideMessage>
   </p>
   <p>
     {#if isRemote()}
-      <span class="about-desktop-only" title={desktopOnlyTitle()}
-        >{m.about_settings_license_information()}</span
-      >
+      <span class="about-desktop-only" title={desktopOnlyTitle()}>
+        {m.about_settings_license_information()}
+      </span>
     {:else}
-      <a href="#license-information" onclick={openLicenses}
-        >{m.about_settings_license_information()}</a
-      >
+      <a href="#license-information" onclick={openLicenses}>
+        {m.about_settings_license_information()}
+      </a>
     {/if}
   </p>
   <div class="about-diagnostics">

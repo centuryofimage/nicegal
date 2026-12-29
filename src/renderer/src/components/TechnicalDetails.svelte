@@ -35,9 +35,9 @@
 <details class="technical-details">
   <summary>{summary}</summary>
   <textarea readonly aria-label={summary} value={diagnostic}></textarea>
-  <button class="ui-button ui-button-compact" type="button" onclick={copyDetails}
-    >{m.common_copy_details()}</button
-  >
+  <button class="ui-button ui-button-compact" type="button" onclick={copyDetails}>
+    {m.common_copy_details()}
+  </button>
   <span role="status">{copyStatus}</span>
 </details>
 

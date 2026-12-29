@@ -118,9 +118,9 @@
             aria-checked={mediaFilter === option.value}
             onclick={() => onmediachange(option.value)}
           >
-            <span class="choice-mark" aria-hidden="true"
-              >{#if mediaFilter === option.value}<Check size={12} />{/if}</span
-            >{option.label()}
+            <span class="choice-mark" aria-hidden="true">
+              {#if mediaFilter === option.value}<Check size={12} />{/if}
+            </span>{option.label()}
           </button>
         {/each}
       </div>
@@ -140,9 +140,9 @@
           disabled={ranked}
           onclick={() => chooseSort("modified")}
         >
-          <span class="choice-mark" aria-hidden="true"
-            >{#if sortField === "modified"}<Check size={12} />{/if}</span
-          >{m.view_controls_sort_file_date()}
+          <span class="choice-mark" aria-hidden="true">
+            {#if sortField === "modified"}<Check size={12} />{/if}
+          </span>{m.view_controls_sort_file_date()}
         </button>
         <button
           type="button"
@@ -151,9 +151,9 @@
           disabled={ranked}
           onclick={() => chooseSort("capture")}
         >
-          <span class="choice-mark" aria-hidden="true"
-            >{#if sortField === "capture"}<Check size={12} />{/if}</span
-          >{m.view_controls_sort_photo_date()}
+          <span class="choice-mark" aria-hidden="true">
+            {#if sortField === "capture"}<Check size={12} />{/if}
+          </span>{m.view_controls_sort_photo_date()}
         </button>
       </div>
     </div>
@@ -172,9 +172,9 @@
             disabled={ranked}
             onclick={() => chooseHeaders(option.value)}
           >
-            <span class="choice-mark" aria-hidden="true"
-              >{#if dateHeaders === option.value}<Check size={12} />{/if}</span
-            >{option.label()}
+            <span class="choice-mark" aria-hidden="true">
+              {#if dateHeaders === option.value}<Check size={12} />{/if}
+            </span>{option.label()}
           </button>
         {/each}
       </div>
@@ -189,26 +189,28 @@
           title={m.view_controls_match_scores_tooltip()}
           onclick={() => ($settings.matchScores = !$settings.matchScores)}
         >
-          <span class="choice-mark" aria-hidden="true"
-            >{#if $settings.matchScores}<Check size={12} />{/if}</span
-          >{m.view_controls_match_scores()}
+          <span class="choice-mark" aria-hidden="true">
+            {#if $settings.matchScores}<Check size={12} />{/if}
+          </span>{m.view_controls_match_scores()}
         </button>
         <button
           class="match-areas-option"
           type="button"
           role="checkbox"
           aria-checked={$settings.matchAreas && matchAreasAvailable}
-          title={matchAreasAvailable
-            ? m.view_controls_match_areas_tooltip()
-            : m.common_visualize_unavailable({
-                model: runtime.imageModelName ?? m.view_controls_image_model_fallback(),
-              })}
+          title={
+            matchAreasAvailable
+              ? m.view_controls_match_areas_tooltip()
+              : m.common_visualize_unavailable({
+                  model: runtime.imageModelName ?? m.view_controls_image_model_fallback(),
+                })
+          }
           disabled={!matchAreasAvailable}
           onclick={() => ($settings.matchAreas = !$settings.matchAreas)}
         >
-          <span class="choice-mark" aria-hidden="true"
-            >{#if $settings.matchAreas && matchAreasAvailable}<Check size={12} />{/if}</span
-          >{m.view_controls_match_areas()}
+          <span class="choice-mark" aria-hidden="true">
+            {#if $settings.matchAreas && matchAreasAvailable}<Check size={12} />{/if}
+          </span>{m.view_controls_match_areas()}
         </button>
       </div>
     </div>
@@ -226,9 +228,10 @@
     aria-haspopup="dialog"
     aria-expanded={openMenu}
     onclick={() => (openMenu = !openMenu)}
-    ><SlidersHorizontal size={13} aria-hidden="true" /><span>{m.view_controls_view_button()}</span>
-    <ChevronDown size={13} aria-hidden="true" /></button
   >
+    <SlidersHorizontal size={13} aria-hidden="true" /><span>{m.view_controls_view_button()}</span>
+    <ChevronDown size={13} aria-hidden="true" />
+  </button>
   {#if openMenu}
     <div class="view-menu viewport-popup" role="dialog" aria-label={m.view_controls_menu_aria()}>
       <section>
@@ -237,20 +240,20 @@
       </section>
       <div class="numeric-options">
         <GallerySizeSlider menu />
-        <label
-          >{m.view_controls_spacing_label()}
-          <input type="number" bind:value={$settings.gap} {...settingsLimits.gap} /></label
-        >
+        <label>
+          {m.view_controls_spacing_label()}
+          <input type="number" bind:value={$settings.gap} {...settingsLimits.gap} />
+        </label>
         {#if layoutMode === "grid"}
-          <label
-            >{m.view_controls_columns_label()}
+          <label>
+            {m.view_controls_columns_label()}
             <input
               type="number"
               title={m.view_controls_columns_tooltip()}
               bind:value={$settings.gridColumns}
               {...settingsLimits.gridColumns}
-            /></label
-          >
+            />
+          </label>
           <p>{m.view_controls_columns_note()}</p>
         {/if}
       </div>

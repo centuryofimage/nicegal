@@ -160,27 +160,29 @@
 
 <span class="status-segment library" title={libraryTitle || undefined}>{libraryName}</span>
 {#if hasLibrary}
-  <span class="status-segment count item-count"
-    ><span role="status" title={countTitle}
-      >{itemsText}{#if indexText}<span class="index-status">, {indexText}</span>{/if}</span
-    ><button
+  <span class="status-segment count item-count">
+    <span role="status" title={countTitle}>
+      {itemsText}{#if indexText}<span class="index-status">, {indexText}</span>{/if}
+    </span><button
       class={["check-button", { checking }]}
       title={m.status_bar_check_button_title()}
       aria-label={m.status_bar_check_button_aria()}
       disabled={!backendReady}
-      onclick={oncheck}><RefreshCw size={11} aria-hidden="true" /></button
-    ></span
-  >
-  {#if selectedCount > 0}
-    <span class="status-segment count selected-count" role="status"
-      >{m.status_bar_selected_count({ count: selectedCount.toLocaleString() })}</span
+      onclick={oncheck}
     >
+      <RefreshCw size={11} aria-hidden="true" />
+    </button>
+  </span>
+  {#if selectedCount > 0}
+    <span class="status-segment count selected-count" role="status">
+      {m.status_bar_selected_count({ count: selectedCount.toLocaleString() })}
+    </span>
   {/if}
 {/if}
 {#if !backendReady && backendError}
-  <span class="status-segment backend-crashed" role="status" title={backendError}
-    >{m.status_bar_service_unavailable()}</span
-  >
+  <span class="status-segment backend-crashed" role="status" title={backendError}>
+    {m.status_bar_service_unavailable()}
+  </span>
 {:else if runtime.activeProvider}
   <span class="status-segment provider" title={providerTitle}>{providerText}</span>
   {#if hasLibrary && runtime.imageModelName}
@@ -191,26 +193,34 @@
 {/if}
 {#if setupIssue && setupIssue.key !== dismissedSetupErrorKey}
   <span class="status-segment setup-issue">
-    <button class="status-action" onclick={() => onsearchproblem(setupIssue)}
-      >{setupIssue.label}</button
-    >
+    <button class="status-action" onclick={() => onsearchproblem(setupIssue)}>
+      {setupIssue.label}
+    </button>
     <button
       class="dismiss-setup"
       onclick={() => ondismisssetup(setupIssue.key)}
       title={m.status_bar_dismiss_warning_title()}
-      aria-label={m.status_bar_dismiss_warning_title()}><X size={11} aria-hidden="true" /></button
+      aria-label={m.status_bar_dismiss_warning_title()}
     >
+      <X size={11} aria-hidden="true" />
+    </button>
   </span>
 {/if}
 {#if searching || mappingPatches || message}
   <span class="status-segment message" role="status">
-    {#if searching}{m.common_searching()}{:else if mappingPatches}<ActivitySpinner />
-      {m.common_mapping()}{:else}{message}{/if}
+    {#if searching}
+      {m.common_searching()}
+    {:else if mappingPatches}
+      <ActivitySpinner /> {m.common_mapping()}
+    {:else}
+      {message}
+    {/if}
   </span>
 {/if}
 {#if rateText}
-  <span class="status-segment count job-rate" title={m.status_bar_job_rate_title()}>{rateText}</span
-  >
+  <span class="status-segment count job-rate" title={m.status_bar_job_rate_title()}>
+    {rateText}
+  </span>
 {/if}
 
 <style>

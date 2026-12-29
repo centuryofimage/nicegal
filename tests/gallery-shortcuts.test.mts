@@ -35,6 +35,11 @@ function fixture(layers: Partial<Layers> = {}): {
   const open: Layers = { view: true, search: false, popover: false, ...layers };
   const handle = createGalleryShortcutHandler({
     focusSearch: () => calls.push("search"),
+    focusGallery: () => {
+      if (open.view) return false;
+      calls.push("gallery");
+      return true;
+    },
     toggleInfo: () => calls.push("info"),
     closeInfo: () => calls.push("close-info"),
     dismissView: () => {
@@ -165,4 +170,16 @@ test("Alt+Left and Alt+Right move through history, even from the search field", 
   press("ArrowLeft", { altKey: true, shiftKey: true });
   press("ArrowLeft", { altKey: true, ctrlKey: true });
   assert.deepEqual(calls, ["back", "forward"]);
+});
+
+test("arrow keys enter the gallery only when no viewer needs them", () => {
+  const body = new Target();
+  Object.assign(document, { body });
+  const target = body as unknown as EventTarget;
+  const viewing = fixture({ view: true });
+  assert.equal(viewing.press("ArrowRight", { target }).defaultPrevented, false);
+  assert.deepEqual(viewing.calls, []);
+  const browsing = fixture({ view: false });
+  assert.equal(browsing.press("ArrowRight", { target }).defaultPrevented, true);
+  assert.deepEqual(browsing.calls, ["gallery"]);
 });

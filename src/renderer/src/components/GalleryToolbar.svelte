@@ -10,10 +10,10 @@
 
   import { m } from "../../../shared/paraglide/messages.js";
   import { useApplication } from "../lib/application.svelte";
-  import { errorMessage } from "../lib/errors";
   import { parseQuery, withMediaFilter, type MediaFilter } from "../lib/search-query";
   import { settings } from "../lib/settings.svelte";
-  import { addDroppedVisualFiles, chooseVisualFile } from "../lib/visual-search-input";
+  import { phoneWidth } from "../lib/viewport";
+  import { chooseVisualFile } from "../lib/visual-search-input";
   import JobIndicator from "./JobIndicator.svelte";
   import Modal from "./Modal.svelte";
   import SearchBar from "./SearchBar.svelte";
@@ -22,11 +22,9 @@
 
   let {
     view,
-    onsection,
     start,
   }: {
     view: LibraryViewController;
-    onsection: (key: string) => void;
     /** Controls at the start of the actions row. */
     start?: Snippet;
   } = $props();
@@ -49,11 +47,6 @@
         .map((item) => ({ id: item.id, displayName: item.displayName })),
     );
   }
-  function dropImages(files: File[]): void {
-    void addDroppedVisualFiles(ocrSearch, files).catch((error: unknown) => {
-      ocrSearch.error = errorMessage(error);
-    });
-  }
   const mediaFilter = $derived(parseQuery(ocrSearch.query).media);
   function chooseMedia(value: MediaFilter | null): void {
     ocrSearch.query = withMediaFilter(ocrSearch.query, value);
@@ -73,23 +66,23 @@
       semanticSuggestion={ocrSearch.shouldSuggestSemantic}
       onsemanticsearch={view.switchToMeaningSearch}
       onopenlibrarymanager={() =>
-        catalog.selectedId !== null && view.editLibrary(catalog.selectedId)}
+        catalog.selectedId !== null && view.editLibrary(catalog.selectedId)
+      }
       onopensearchsettings={() => view.openSettingsDialog("search")}
       visualReferences={ocrSearch.visualReferences}
       onvisualreferenceschange={(references) => ocrSearch.setVisualReferences(references)}
       onchoosevisualfile={() => void chooseVisualFile(ocrSearch)}
       selectedPhotoCount={view.gallerySelection.count}
       onaddlibraryvisual={addSelectedImages}
-      ondropvisualfiles={dropImages}
       history={view.searchHistory}
     />
     <div class="toolbar-actions">
       {#if start}<div class="toolbar-start">{@render start()}</div>{/if}
       {#if orchestrator.restartingIndex}
         <span role="status">{m.gallery_toolbar_switching_provider()}</span>
-        <button class="ui-button" onclick={() => orchestrator.cancel()}
-          >{m.gallery_toolbar_stop_indexing()}</button
-        >
+        <button class="ui-button" onclick={() => orchestrator.cancel()}>
+          {m.gallery_toolbar_stop_indexing()}
+        </button>
       {:else if jobs.active}
         <JobIndicator
           job={jobs.active}
@@ -145,8 +138,12 @@
       {/if}
     </div>
   </div>
-  {#if ocrSearch.rankable}
+  {#if ocrSearch.hasSearch && (ocrSearch.rankable || !phoneWidth.current)}
     <SearchOptions
+      scope={parseQuery(ocrSearch.query).scope}
+      onscope={(scope) => searchBar?.selectScope(scope)}
+      showScopes={!phoneWidth.current}
+      rankable={ocrSearch.rankable}
       bind:sortMode={ocrSearch.sortMode}
       bind:minMatchPercentile={ocrSearch.minMatchPercentile}
       showSlider={ocrSearch.sliderApplicable}
@@ -155,8 +152,6 @@
       matchTotal={view.searchView.matchTotal}
       truncated={false}
       sliderKind={ocrSearch.sliderKind}
-      sections={view.searchView.sections}
-      {onsection}
     />
   {/if}
 {/if}

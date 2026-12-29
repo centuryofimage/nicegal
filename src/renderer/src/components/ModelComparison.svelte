@@ -158,44 +158,46 @@
       void compare();
     }}
   >
-    <label class="query"
-      >Description<input
-        aria-label="Comparison description"
-        bind:value={query}
-        disabled={busy}
-      /></label
-    >
+    <label class="query">
+      Description<input aria-label="Comparison description" bind:value={query} disabled={busy} />
+    </label>
     <div class="choices">
-      <label
-        >Left model<select bind:value={left} disabled={busy}
-          >{#each models as model (model.id)}<option value={model.id}>{model.name}</option
-            >{/each}</select
-        ></label
-      >
-      <label
-        >Right model<select bind:value={right} disabled={busy}
-          >{#each models as model (model.id)}<option value={model.id}>{model.name}</option
-            >{/each}</select
-        ></label
-      >
+      <label>
+        Left model<select bind:value={left} disabled={busy}>
+          {#each models as model (model.id)}<option value={model.id}>{model.name}</option>{/each}
+        </select>
+      </label>
+      <label>
+        Right model<select bind:value={right} disabled={busy}>
+          {#each models as model (model.id)}<option value={model.id}>{model.name}</option>{/each}
+        </select>
+      </label>
     </div>
     <div class="actions">
       <button
         class="ui-button"
         type="submit"
-        disabled={busy ||
+        disabled={
+          busy ||
           !query.trim() ||
           !selectionValid ||
           catalog.selectedId === null ||
           runtime.saving ||
-          runtime.imageModelSaving}>Compare top 10</button
+          runtime.imageModelSaving
+        }
       >
-      {#if busy}<button
+        Compare top 10
+      </button>
+      {#if busy}
+        <button
           class="ui-button"
           type="button"
           disabled={stopping}
-          onclick={() => (run = "stopping")}>Stop after current step</button
-        >{/if}
+          onclick={() => (run = "stopping")}
+        >
+          Stop after current step
+        </button>
+      {/if}
       <span role="status">{status}</span>
       {#if overlap !== null}<span>{overlap} shared results in the top 10</span>{/if}
     </div>
@@ -208,32 +210,38 @@
           {@const column = columns[side]}
           <h3>{column.name}</h3>
           <p>
-            {column.total} indexed matches · {Math.round(column.elapsed)} ms including query model load
+            {column.total} indexed matches · {Math.round(column.elapsed)} ms including query model
+            load
           </p>
-          {#if !column.hits.length}<p>
-              No indexed results. Index this library with this model first.
-            </p>{/if}
+          {#if !column.hits.length}
+            <p>No indexed results. Index this library with this model first.</p>
+          {/if}
           <ol>
-            {#each column.hits as hit (hit.assetId)}<li
-                class:shared={columns.length === 2 &&
-                  columns[1 - side].hits.some((other) => other.assetId === hit.assetId)}
+            {#each column.hits as hit (hit.assetId)}
+              <li
+                class:shared={
+                  columns.length === 2 &&
+                  columns[1 - side].hits.some((other) => other.assetId === hit.assetId)
+                }
               >
                 <img
                   src={thumbnailUrlOf(hit.item, 180, 140, window.devicePixelRatio, hit.timestampMs)}
                   alt={hit.item.displayName}
                 />
                 <div>
-                  <strong>{hit.rank ?? column.hits.indexOf(hit) + 1}. {hit.item.displayName}</strong
-                  ><small
-                    >{hit.distance === undefined
-                      ? ""
-                      : `Cosine ${(1 - hit.distance).toFixed(3)}`}</small
-                  >
+                  <strong>
+                    {hit.rank ?? column.hits.indexOf(hit) + 1}. {hit.item.displayName}
+                  </strong><small>
+                    {hit.distance === undefined ? "" : `Cosine ${(1 - hit.distance).toFixed(3)}`}
+                  </small>
                 </div>
-              </li>{/each}
+              </li>
+            {/each}
           </ol>
-        {:else}<h3>{side === 0 ? "Left" : "Right"}</h3>
-          <p>Results will appear here.</p>{/if}
+        {:else}
+          <h3>{side === 0 ? "Left" : "Right"}</h3>
+          <p>Results will appear here.</p>
+        {/if}
       </section>
     {/each}
   </div>

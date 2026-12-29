@@ -18,18 +18,20 @@
   {#if !catalog.backendStatus.ready && catalog.backendStatus.error}
     <div class="service-status" role="status">
       <span>{m.search_models_service_offline()}</span>
-      <button class="ui-button ui-button-compact" onclick={onshowservicedetails}
-        >{m.search_models_show_details()}</button
-      >
+      <button class="ui-button ui-button-compact" onclick={onshowservicedetails}>
+        {m.search_models_show_details()}
+      </button>
     </div>
   {/if}
   <ModelPicker
     {runtime}
-    disabled={!runtime.imageModel ||
+    disabled={
+      !runtime.imageModel ||
       runtime.imageModelSaving ||
       runtime.saving ||
       jobBlocksSwitch ||
-      !catalog.backendStatus.ready}
+      !catalog.backendStatus.ready
+    }
   />
   {#if !runtime.supportsImageTextQueries}
     <p>{m.search_models_text_unavailable_note()}</p>
@@ -41,9 +43,11 @@
         ? m.search_models_switching_model()
         : jobNote || m.search_models_default_note()}
   </p>
-  {#if runtime.imageModelError}<p class="model-error" role="alert">
+  {#if runtime.imageModelError}
+    <p class="model-error" role="alert">
       {runtime.imageModelError}
-    </p>{/if}
+    </p>
+  {/if}
 </section>
 
 <style>

@@ -62,7 +62,8 @@ export interface LibraryViewController {
   /** Closes the viewer, or else clears the selection. False when there was neither. */
   dismissSelectionOrDetail(): boolean;
   readonly searchHistory: SearchHistory;
-  /** Clears the query, filters and visual examples, keeping the scope. False when already clear. */
+  /** Clears the query, filters and visual examples; when those are already clear, returns to the
+   * All scope. False when there was nothing to do. */
   clearSearch(): boolean;
   /** Back (-1) or Forward (1) through searches; Back closes an open viewer or dialog first. */
   navigateHistory(delta: -1 | 1): void;
@@ -70,6 +71,12 @@ export interface LibraryViewController {
   openDetail(index: number): void;
   openFileMenu(index: number): void;
   startFileDrag(index: number, isCurrent: () => boolean): void;
+  /** The gallery items of the file drag that started in this window, or null. */
+  readonly draggedItems: ReadonlyArray<{ id: string; displayName: string }> | null;
+  /** The native drag reports no end; the window's drop target calls this when it must be over. */
+  endFileDrag(): void;
+  /** Shows a short message in the status bar for a few seconds. */
+  showActionNotice(text: string): void;
   selectGalleryItem(index: number, modifiers: SelectionModifiers): void;
   beginGalleryMarquee(modifiers: SelectionModifiers): void;
   updateGalleryMarquee(ids: readonly string[]): void;
@@ -238,7 +245,7 @@ export function createLibraryViewController(
       ? { ...layoutPreferences.current, granularity: "none" as const }
       : layoutPreferences.current,
   );
-  /** A short failure of a gallery action (file menu, drag out), cleared after a few seconds. */
+  /** A short failure of a gallery action (file menu, file drag), cleared after a few seconds. */
   let actionNotice = $state("");
   let actionNoticeTimer: ReturnType<typeof setTimeout> | null = null;
   function showActionNotice(text: string): void {
@@ -379,9 +386,11 @@ export function createLibraryViewController(
     return true;
   }
   function clearSearch(): boolean {
-    if (isBlankQuery(ocrSearch.query) && !ocrSearch.visualReferences.length) return false;
+    const { scope } = parseQuery(ocrSearch.query);
+    const blank = isBlankQuery(ocrSearch.query) && !ocrSearch.visualReferences.length;
+    if (blank && scope === "all") return false;
     ocrSearch.resetVisualSearch();
-    ocrSearch.query = withScope("", parseQuery(ocrSearch.query).scope);
+    ocrSearch.query = withScope("", blank ? "all" : scope);
     searchHistory.commit();
     return true;
   }
@@ -415,6 +424,10 @@ export function createLibraryViewController(
     if (!item) return;
     gallerySelection.select(item.id, filteredItemIds, modifiers);
   }
+  let draggedItems = $state.raw<LibraryViewController["draggedItems"]>(null);
+  function endFileDrag(): void {
+    draggedItems = null;
+  }
   function startFileDrag(index: number, isCurrent: () => boolean): void {
     const item = filteredItems[index];
     if (!item) return;
@@ -424,7 +437,10 @@ export function createLibraryViewController(
     if (!gallerySelection.ids.has(item.id)) {
       gallerySelection.select(item.id, filteredItemIds, { toggle: false, extend: false });
     }
-    const assetIds = filteredItemIds.filter((id) => gallerySelection.ids.has(id));
+    draggedItems = filteredItems
+      .filter((item) => gallerySelection.ids.has(item.id))
+      .map(({ id, displayName }) => ({ id, displayName }));
+    const assetIds = draggedItems.map((item) => item.id);
     const selection = gallerySelection;
     const visibleIds = filteredItemIds;
     const canStart = (): boolean =>
@@ -695,6 +711,11 @@ export function createLibraryViewController(
     openDetail,
     openFileMenu,
     startFileDrag,
+    get draggedItems() {
+      return draggedItems;
+    },
+    endFileDrag,
+    showActionNotice,
     selectGalleryItem,
     beginGalleryMarquee,
     updateGalleryMarquee,

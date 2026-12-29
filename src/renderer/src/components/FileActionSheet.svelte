@@ -164,40 +164,44 @@
             type="button"
             disabled={status.kind === "preparing"}
             onclick={() => shareItem(single)}
-            ><Share size={16} aria-hidden="true" />{shareLabel}</button
           >
+            <Share size={16} aria-hidden="true" />{shareLabel}
+          </button>
         {/if}
         {#if canCopyImages && single.mediaKind === "image"}
-          <button class="sheet-row" type="button" onclick={() => copyImage(single)}
-            ><Copy size={16} aria-hidden="true" />{m.file_action_copy_image()}</button
-          >
+          <button class="sheet-row" type="button" onclick={() => copyImage(single)}>
+            <Copy size={16} aria-hidden="true" />{m.file_action_copy_image()}
+          </button>
         {/if}
         <a
           class="sheet-row"
           href={originalUrlOf(single)}
           download={single.displayName}
-          onclick={onclose}><Download size={16} aria-hidden="true" />{m.file_action_download()}</a
+          onclick={onclose}
         >
+          <Download size={16} aria-hidden="true" />{m.file_action_download()}
+        </a>
         <a
           class="sheet-row"
           href={originalUrlOf(single)}
           target="_blank"
           rel="noopener"
           onclick={onclose}
-          ><ExternalLink size={16} aria-hidden="true" />{m.file_action_open_in_new_tab()}</a
         >
+          <ExternalLink size={16} aria-hidden="true" />{m.file_action_open_in_new_tab()}
+        </a>
       {/if}
-      <button class="sheet-row" type="button" onclick={() => act(() => onvisualsearch(true))}
-        ><ScanSearch size={16} aria-hidden="true" />{m.common_find_similar()}</button
-      >
-      <button class="sheet-row" type="button" onclick={() => act(() => onvisualsearch(false))}
-        ><ImagePlus size={16} aria-hidden="true" />{addLabel}</button
-      >
+      <button class="sheet-row" type="button" onclick={() => act(() => onvisualsearch(true))}>
+        <ScanSearch size={16} aria-hidden="true" />{m.common_find_similar()}
+      </button>
+      <button class="sheet-row" type="button" onclick={() => act(() => onvisualsearch(false))}>
+        <ImagePlus size={16} aria-hidden="true" />{addLabel}
+      </button>
     </div>
     {#if status.kind === "error"}<p class="sheet-error" role="alert">{status.message}</p>{/if}
-    <button class="sheet-row sheet-cancel" type="button" onclick={onclose}
-      >{m.common_cancel()}</button
-    >
+    <button class="sheet-row sheet-cancel" type="button" onclick={onclose}>
+      {m.common_cancel()}
+    </button>
   </div>
 </dialog>
 

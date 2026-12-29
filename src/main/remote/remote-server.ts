@@ -97,6 +97,10 @@ export class RemoteServer {
     this.front = createNetServer((socket) => {
       this.sockets.add(socket);
       socket.once("close", () => this.sockets.delete(socket));
+      // Browsers open spare connections and drop them unused, and phones reset theirs on sleep. No
+      // HTTP server owns the socket before its first byte, so without a listener that reset is an
+      // uncaught exception. Node destroys the socket itself, so there is nothing to clean up.
+      socket.on("error", () => undefined);
       socket.once("data", (first: Buffer) => {
         socket.pause();
         socket.unshift(first);

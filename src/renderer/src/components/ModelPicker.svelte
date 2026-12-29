@@ -69,8 +69,9 @@
       {#each groups as group (group.id)}
         <div class="tier" role="group" aria-labelledby={`${id}-${group.id}`}>
           <div class="tier-heading" id={`${id}-${group.id}`}>
-            {group.label}{#if !compact}<span class="tier-description">{group.description}</span
-              >{/if}
+            {group.label}{#if !compact}
+              <span class="tier-description">{group.description}</span>
+            {/if}
           </div>
           {#each group.models as model (model.id)}
             {@const info = imageModels[model.id]}
@@ -86,11 +87,13 @@
                 />
                 <span class="copy">
                   <span class="name">
-                    {compact
-                      ? shortModelName(model.name)
-                      : model.name}{#if compact && !model.available}{m.common_separator()}{m.model_picker_unavailable()}{/if}{#if !compact && info?.recommended}<span
-                        class="recommended">{m.model_picker_recommended()}</span
-                      >{/if}
+                    {compact ? shortModelName(model.name) : model.name}{#if
+                      compact && !model.available
+                    }
+                      {m.common_separator()}{m.model_picker_unavailable()}
+                    {/if}{#if !compact && info?.recommended}
+                      <span class="recommended">{m.model_picker_recommended()}</span>
+                    {/if}
                   </span>
                   <span class="description">
                     {(compact ? info?.compactDescription() : info?.description()) ??
@@ -100,12 +103,13 @@
               </label>
               {#if !compact}
                 {#if info?.license}
-                  <a href={model.url} title={m.model_picker_model_page_title()} onclick={openLink}
-                    >{info.license()}</a
-                  >
+                  <a href={model.url} title={m.model_picker_model_page_title()} onclick={openLink}>
+                    {info.license()}
+                  </a>
                 {/if}
-                {#if !model.available}<span class="unavailable">{m.model_picker_unavailable()}</span
-                  >{/if}
+                {#if !model.available}
+                  <span class="unavailable">{m.model_picker_unavailable()}</span>
+                {/if}
               {/if}
             </div>
           {/each}

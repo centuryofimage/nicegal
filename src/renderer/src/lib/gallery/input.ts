@@ -5,12 +5,14 @@ import type { SelectionModifiers } from "./selection.svelte";
 import type { PoolTile } from "./tile-pool";
 
 import { startLongPress } from "../long-press";
+import { isArrowKey, type ArrowKey } from "./keyboard-navigation";
 import { autoScrollVelocity, classifyPressTravel, rectFromPoints } from "./marquee";
 
 interface GalleryInputCallbacks {
   onopen(index: number): void;
   onselect(index: number, modifiers: SelectionModifiers): void;
   onfilemenu(index: number): void;
+  onarrow(index: number, key: ArrowKey, extend: boolean): void;
   onfiledrag(index: number, isCurrent: () => boolean): void;
   onclear(): void;
   onmarqueestart(modifiers: SelectionModifiers): void;
@@ -58,6 +60,9 @@ export function createGalleryInput(callbacks: GalleryInputCallbacks): {
     } else if (event.key === " ") {
       event.preventDefault();
       callbacks.onselect(tile.index, { toggle: false, extend: event.shiftKey });
+    } else if (isArrowKey(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      callbacks.onarrow(tile.index, event.key, event.shiftKey);
     }
   }
 

@@ -147,24 +147,25 @@
   </header>
 
   <nav class="settings-pages" aria-label={m.settings_pages_nav_aria()}>
-    <button class="ui-button" aria-pressed={page === "gallery"} onclick={() => (page = "gallery")}
-      >{m.settings_page_general()}</button
-    >
-    <button class="ui-button" aria-pressed={page === "search"} onclick={() => (page = "search")}
-      >{m.settings_page_search()}</button
-    >
+    <button class="ui-button" aria-pressed={page === "gallery"} onclick={() => (page = "gallery")}>
+      {m.settings_page_general()}
+    </button>
+    <button class="ui-button" aria-pressed={page === "search"} onclick={() => (page = "search")}>
+      {m.settings_page_search()}
+    </button>
     {#if !isRemote()}
-      <button class="ui-button" aria-pressed={page === "remote"} onclick={() => (page = "remote")}
-        >{m.common_remote_access()}</button
-      >
+      <button class="ui-button" aria-pressed={page === "remote"} onclick={() => (page = "remote")}>
+        {m.common_remote_access()}
+      </button>
     {/if}
-    <button class="ui-button" aria-pressed={page === "about"} onclick={() => (page = "about")}
-      >{m.settings_page_about()}</button
-    >
+    <button class="ui-button" aria-pressed={page === "about"} onclick={() => (page = "about")}>
+      {m.settings_page_about()}
+    </button>
   </nav>
   <div class="settings-groups themed-scrollbar">
     {#if page === "gallery"}
-      {#if !isRemote()}<section class="settings-group" aria-labelledby="language-title">
+      {#if !isRemote()}
+        <section class="settings-group" aria-labelledby="language-title">
           <h2 id="language-title">{m.settings_language_heading()}</h2>
           <label class="row">
             <span>{m.settings_language_label()}</span>
@@ -180,7 +181,8 @@
             </select>
           </label>
           {#if languageError}<p class="settings-error" role="alert">{languageError}</p>{/if}
-        </section>{/if}
+        </section>
+      {/if}
       <section class="settings-group" aria-labelledby="appearance-title">
         <h2 id="appearance-title">{m.settings_appearance_heading()}</h2>
         <div class="row segmented-row">
@@ -190,27 +192,30 @@
               <button
                 class="ui-button"
                 aria-pressed={$settings.theme === theme.id}
-                onclick={() => ($settings.theme = theme.id)}>{theme.label}</button
+                onclick={() => ($settings.theme = theme.id)}
               >
+                {theme.label}
+              </button>
             {/each}
           </div>
         </div>
-        <label class="row"
-          ><span>{m.settings_play_animated_gifs()}</span><input
+        <label class="row">
+          <span>{m.settings_play_animated_gifs()}</span><input
             type="checkbox"
             bind:checked={$settings.playAnimatedPreviews}
-          /></label
-        >
+          />
+        </label>
       </section>
 
-      {#if !isRemote()}<section class="settings-group" aria-labelledby="updates-title">
+      {#if !isRemote()}
+        <section class="settings-group" aria-labelledby="updates-title">
           <h2 id="updates-title">{m.settings_updates_heading()}</h2>
           <label class="row">
-            <span class="setting-label"
-              >{updatePreferences?.mode === "notify"
+            <span class="setting-label">
+              {updatePreferences?.mode === "notify"
                 ? m.settings_update_notify_label()
-                : m.settings_update_automatic_label()}</span
-            >
+                : m.settings_update_automatic_label()}
+            </span>
             <input
               type="checkbox"
               checked={updatePreferences?.enabled ?? false}
@@ -224,7 +229,8 @@
             <p class="update-build-note">{m.settings_update_none_note()}</p>
           {/if}
           {#if updateError}<p class="settings-error" role="alert">{updateError}</p>{/if}
-        </section>{/if}
+        </section>
+      {/if}
     {:else if page === "about"}
       <AboutSettings />
     {:else if page === "remote"}
@@ -234,54 +240,55 @@
       <section class="settings-group" aria-labelledby="library-search-title">
         <h2 id="library-search-title">{m.settings_per_library_heading()}</h2>
         <div class="row">
-          <span class="setting-label"
-            >{m.settings_library_search_label()}<small>{m.settings_library_search_note()}</small
-            ></span
-          >
-          <button class="ui-button" onclick={onmanagelibraries}
-            >{m.common_library_manager_ellipsis()}</button
-          >
+          <span class="setting-label">
+            {m.settings_library_search_label()}<small>{m.settings_library_search_note()}</small>
+          </span>
+          <button class="ui-button" onclick={onmanagelibraries}>
+            {m.common_library_manager_ellipsis()}
+          </button>
         </div>
       </section>
       <section class="settings-group" aria-labelledby="tags-title">
         <h2 id="tags-title">{m.settings_tags_heading()}</h2>
-        <label class="row"
-          ><span class="setting-label"
-            >{m.settings_hide_offensive_tags()}<small>{m.settings_hide_offensive_tags_note()}</small
-            ></span
-          ><input type="checkbox" bind:checked={$settings.hideOffensiveTags} /></label
-        >
+        <label class="row">
+          <span class="setting-label">
+            {m.settings_hide_offensive_tags()}<small>{m.settings_hide_offensive_tags_note()}</small>
+          </span><input type="checkbox" bind:checked={$settings.hideOffensiveTags} />
+        </label>
       </section>
       <section class="settings-group advanced-settings" aria-labelledby="advanced-search-title">
         <h2 id="advanced-search-title">{m.settings_advanced_heading()}</h2>
         <div class="row segmented-row">
-          <span class="setting-label"
-            >{m.settings_execution_provider_label()}<small
-              >{runtime.stoppingJobs && runtime.saving
+          <span class="setting-label">
+            {m.settings_execution_provider_label()}<small>
+              {runtime.stoppingJobs && runtime.saving
                 ? m.search_stopping_indexing()
                 : runtime.saving
                   ? m.settings_execution_switching()
-                  : jobNote || m.settings_execution_provider_note()}</small
-            ></span
-          >
+                  : jobNote || m.settings_execution_provider_note()}
+            </small>
+          </span>
           <div class="ui-choice-group" aria-label={m.settings_execution_provider_label()}>
             {#each availableExecutionProviders as provider (provider.id)}
               <button
                 class="ui-button"
                 aria-pressed={runtime.status?.configuredExecutionProvider === provider.id}
                 disabled={executionProviderDisabled}
-                onclick={() => runtime.setExecutionProvider(provider.id)}>{provider.label}</button
+                onclick={() => runtime.setExecutionProvider(provider.id)}
               >
+                {provider.label}
+              </button>
             {/each}
           </div>
         </div>
         {#if runtime.error}
           <p class="settings-error" role="alert">{runtime.error}</p>
         {/if}
-        {#if import.meta.env.DEV}<label class="row">
-            <span class="setting-label"
-              >Index limit (debug)<small>0 indexes the complete library.</small></span
-            ><input
+        {#if import.meta.env.DEV}
+          <label class="row">
+            <span class="setting-label">
+              Index limit (debug)<small>0 indexes the complete library.</small>
+            </span><input
               class="number-input"
               type="number"
               title="0 = no limit"
@@ -290,7 +297,8 @@
               step={settingsLimits.debugIndexLimit.step}
               bind:value={$settings.debugIndexLimit}
             />
-          </label>{/if}
+          </label>
+        {/if}
       </section>
     {/if}
   </div>

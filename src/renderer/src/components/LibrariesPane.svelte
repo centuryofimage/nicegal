@@ -358,13 +358,13 @@
             <span class="mark" aria-hidden="true">
               {#if library.id === catalog.selectedId}<Check size={11} />{/if}
             </span>
-            <span class="menu-label"
-              ><span class="label">{library.displayName}</span>
-              <span class="menu-path"
-                >{library.include.map((folder) => folder.hostPath ?? folder.path).join(" · ")}</span
-              >
-              <span class="menu-path">{libraryOptionsSummary(library)}</span></span
-            >
+            <span class="menu-label">
+              <span class="label">{library.displayName}</span>
+              <span class="menu-path">
+                {library.include.map((folder) => folder.hostPath ?? folder.path).join(" · ")}
+              </span>
+              <span class="menu-path">{libraryOptionsSummary(library)}</span>
+            </span>
           </button>
         {/each}
         <div class="separator" role="separator"></div>
@@ -456,21 +456,27 @@
             {#if !row.node.children.length}
               <span class="leaf"></span>
             {:else if row.expanded}
-              <svg width="9" height="9" viewBox="0 0 9 9"
-                ><path d="M7.5 2v5.5H2z" fill="currentColor" /></svg
-              >
+              <svg width="9" height="9" viewBox="0 0 9 9">
+                <path d="M7.5 2v5.5H2z" fill="currentColor" />
+              </svg>
             {:else}
-              <svg width="9" height="9" viewBox="0 0 9 9"
-                ><path d="M2.5 1.5 6.5 4.5l-4 3z" fill="none" stroke="currentColor" /></svg
-              >
+              <svg width="9" height="9" viewBox="0 0 9 9">
+                <path d="M2.5 1.5 6.5 4.5l-4 3z" fill="none" stroke="currentColor" />
+              </svg>
             {/if}
           </span>
-          {#if root}<span class="root-icon"><Folder size={14} aria-hidden="true" /></span>{/if}
-          <span class="folder-name"
-            >{#if row.match}{row.node.name.slice(0, row.match.start)}<mark
-                >{row.node.name.slice(row.match.start, row.match.end)}</mark
-              >{row.node.name.slice(row.match.end)}{:else}{row.node.name}{/if}</span
-          >
+          {#if root}
+            <span class="root-icon"><Folder size={14} aria-hidden="true" /></span>
+          {/if}
+          <span class="folder-name">
+            {#if row.match}
+              {row.node.name.slice(0, row.match.start)}<mark>
+                {row.node.name.slice(row.match.start, row.match.end)}
+              </mark>{row.node.name.slice(row.match.end)}
+            {:else}
+              {row.node.name}
+            {/if}
+          </span>
           {#if status?.text}
             <span class={["meta", status.tone]}>{status.text}</span>
           {:else if $settings.folderSort === "newest" && row.node.newestMs !== null}
@@ -801,7 +807,8 @@
       bottom: 0;
       left: 0;
       width: min(var(--libraries-pane-width), 100%);
-      z-index: var(--z-popover);
+      /* Over the gallery and its messages, under menus opened from the toolbar. */
+      z-index: calc(var(--z-popover) - 1);
       box-shadow: var(--shadow-overlay);
     }
   }

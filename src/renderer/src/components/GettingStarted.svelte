@@ -33,14 +33,14 @@
     <li>
       <strong>{m.getting_started_choose_what_to_search()}</strong>
       <div class="welcome-search-menu">
-        <img
-          src={searchMenuGuide}
-          width="216"
-          height="125"
-          alt={m.getting_started_search_menu_image_alt()}
-        />
         <div>
           <p>{m.getting_started_search_menu_intro()}</p>
+          <img
+            src={searchMenuGuide}
+            width="471"
+            height="115"
+            alt={m.getting_started_search_menu_image_alt()}
+          />
           <ul class="search-types">
             <li>
               <ParaglideMessage
@@ -68,7 +68,12 @@
             </li>
           </ul>
           <p>
-            <ParaglideMessage message={m.getting_started_search_menu_options} inputs={{}} {b} />
+            <ParaglideMessage
+              message={m.getting_started_search_menu_options}
+              inputs={{}}
+              {b}
+              {code}
+            />
           </p>
           <p>
             <ParaglideMessage
@@ -89,8 +94,8 @@
       <figure>
         <img
           src={visualSearchGuide}
-          width="320"
-          height="66"
+          width="326"
+          height="70"
           alt={m.getting_started_visual_search_image_alt()}
         />
         <figcaption>
@@ -203,9 +208,7 @@
     object-fit: contain;
   }
   .welcome-search-menu img {
-    width: 216px;
-    float: right;
-    margin: 0 0 var(--space-6) var(--space-12);
+    margin: var(--space-6) 0;
   }
   .welcome-splash figure {
     grid-column: 2;
@@ -228,9 +231,6 @@
     font-size: var(--font-size-sm);
   }
   @media (max-width: 560px) {
-    .welcome-search-menu img {
-      width: min(216px, 50%);
-    }
     .welcome-splash-actions {
       flex-wrap: wrap;
     }

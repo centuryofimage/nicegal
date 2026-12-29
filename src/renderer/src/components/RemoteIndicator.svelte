@@ -37,11 +37,12 @@
     })}
     onclick={onopen}
   >
-    <span class="dot" aria-hidden="true"></span><span
-      >{connected.length === 1
+    <span class="dot" aria-hidden="true"></span
+    ><span>
+      {connected.length === 1
         ? connectionLabel(connected[0])
-        : m.remote_indicator_device_count({ count: connected.length })}</span
-    >
+        : m.remote_indicator_device_count({ count: connected.length })}
+    </span>
   </button>
 {/if}
 

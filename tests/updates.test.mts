@@ -77,8 +77,9 @@ const updater = Object.assign(new EventEmitter(), {
       resolveDownload = resolve;
     });
   },
-  quitAndInstall: (options: { isSilent: boolean; isForceRunAfter: boolean }) => {
-    explicitInstalls.push(options);
+  installAsync: async (isSilent: boolean, isForceRunAfter: boolean) => {
+    explicitInstalls.push({ isSilent, isForceRunAfter });
+    return true;
   },
 });
 const mocks = { app, window, net, powerMonitor, updater, handlers, opened };
@@ -170,7 +171,7 @@ test("Flatpak leaves update checks to its package manager", async (t) => {
   await flushUpdateCheck();
   assert.equal(calls, beforeChecks);
   assert.equal(releaseRequests.length, beforeRequests);
-  assert.equal(service.installAndRestart(), false);
+  assert.equal(await service.installAndRestart(), false);
 });
 
 test("release version comparison uses numeric components", () => {
@@ -253,7 +254,7 @@ for (const scenario of [
     });
     assert.equal(calls, beforeChecks);
     assert.equal(downloads, beforeDownloads);
-    assert.equal(service.installAndRestart(), false);
+    assert.equal(await service.installAndRestart(), false);
     await assert.rejects(async () => handlers.get("updates:restart-and-install")!({}), /No update/);
     const beforeOpened = opened.length;
     await handlers.get("updates:release-notes")!({});
@@ -309,7 +310,7 @@ test("packaged macOS checks once and offers a release link without installing", 
     async () => handlers.get("updates:restart-and-install")!("trusted"),
     /No update/,
   );
-  assert.equal(service.installAndRestart(), false);
+  assert.equal(await service.installAndRestart(), false);
   assert.equal(restartRequests, 0);
   await handlers.get("updates:set-enabled")!("trusted", false);
   assert.deepEqual(await status(), { phase: "disabled", version: null, notes: [] });
@@ -437,7 +438,7 @@ test("one check per launch, ready state, trusted notes and quit deferral", async
   await handlers.get("updates:restart-and-install")!("trusted");
   await flushUpdateCheck();
   assert.equal(restartRequests, 1, "a repeated click cannot queue another restart");
-  assert.equal(service.installAndRestart(), true);
+  assert.equal(await service.installAndRestart(), true);
   assert.deepEqual(explicitInstalls, [{ isSilent: true, isForceRunAfter: true }]);
   t.mock.timers.tick(6 * 60 * 60 * 1000);
   assert.equal(calls, checksBefore + 1, "keep the downloaded version stable until quit");
@@ -456,7 +457,11 @@ test("one check per launch, ready state, trusted notes and quit deferral", async
     "manual",
     "failed backend shutdown can suppress installation",
   );
-  assert.equal(service.installAndRestart(), false, "session shutdown must not force an install");
+  assert.equal(
+    await service.installAndRestart(),
+    false,
+    "session shutdown must not force an install",
+  );
   service.stop();
   t.mock.timers.tick(6 * 60 * 60 * 1000);
   assert.equal(calls, checksBefore + 1);

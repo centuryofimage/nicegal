@@ -30,15 +30,16 @@
     <p id="language-restart-description">{m.language_restart_body()}</p>
     {#if error}<p class="dialog-error" role="alert">{error}</p>{/if}
     <footer class="dialog-footer">
-      <button class="ui-button ui-button-compact" onclick={onclose} disabled={restarting}
-        >{m.language_restart_later()}</button
-      >
+      <button class="ui-button ui-button-compact" onclick={onclose} disabled={restarting}>
+        {m.language_restart_later()}
+      </button>
       <button
         class="ui-button ui-button-compact ui-button-primary"
         onclick={restart}
         disabled={restarting}
-        >{restarting ? m.language_restarting() : m.language_restart_now()}</button
       >
+        {restarting ? m.language_restarting() : m.language_restart_now()}
+      </button>
     </footer>
   </section>
 </Modal>

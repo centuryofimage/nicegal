@@ -42,24 +42,29 @@
     <summary>{m.thumbnail_failures_summary({ count: failures.length })}</summary>
     <div class="thumbnail-details">
       <p>{m.thumbnail_failures_retry_help()}</p>
-      <textarea readonly aria-label={m.thumbnail_failures_details_aria()} value={diagnostic}
+      <textarea
+        readonly
+        aria-label={m.thumbnail_failures_details_aria()}
+        value={diagnostic}
       ></textarea>
       <span role="status">{copyStatus}</span>
       <div class="actions">
-        <button class="ui-button" type="button" onclick={copyDetails}
-          >{m.common_copy_details()}</button
-        >
-        <button class="ui-button" type="button" onclick={retry} disabled={!failures.length}
-          >{m.thumbnail_failures_retry_button()}</button
-        >
+        <button class="ui-button" type="button" onclick={copyDetails}>
+          {m.common_copy_details()}
+        </button>
+        <button class="ui-button" type="button" onclick={retry} disabled={!failures.length}>
+          {m.thumbnail_failures_retry_button()}
+        </button>
         <button
           class="ui-button"
           type="button"
           onclick={(event) => {
             showDetails = false;
             event.currentTarget.closest("details")?.querySelector("summary")?.focus();
-          }}>{m.common_dismiss()}</button
+          }}
         >
+          {m.common_dismiss()}
+        </button>
       </div>
     </div>
   </details>

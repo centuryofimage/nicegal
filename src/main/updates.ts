@@ -1,5 +1,5 @@
 import { app, BrowserWindow, net, powerMonitor, shell, type IpcMainInvokeEvent } from "electron";
-import { autoUpdater } from "electron-updater";
+import { autoUpdater, type BaseUpdater } from "electron-updater";
 import { existsSync } from "node:fs";
 import { join, win32 } from "node:path";
 
@@ -157,7 +157,7 @@ export function startUpdates(
 ): {
   stop: () => void;
   deferInstallation: () => void;
-  installAndRestart: () => boolean;
+  installAndRestart: () => Promise<boolean>;
 } {
   // Required before any check or launch-time install. We authenticate nothing: the only
   // cross-origin hop is GitHub's release-asset redirect, whose pre-signed URL carries its own
@@ -240,12 +240,14 @@ export function startUpdates(
     installationDeferred = true;
     autoUpdater.autoInstallEvent = "manual";
   };
-  const installAndRestart = (): boolean => {
+  /** Resolves once the installer has started, or false if it could not. The caller must wait
+   * before quitting: the updater verifies the download first and does not hold up a quit. */
+  const installAndRestart = async (): Promise<boolean> => {
     if (!mayUpdate() || status.phase !== "ready" || installationDeferred) return false;
     // Called only after index.ts drains the backend. The normal on-quit hook uses
     // install(true, false), which cannot relaunch the app after installation.
-    autoUpdater.quitAndInstall({ isSilent: true, isForceRunAfter: true });
-    return true;
+    // Automatic updates run only for NSIS and AppImage, whose updaters extend BaseUpdater.
+    return (autoUpdater as BaseUpdater).installAsync(true, true);
   };
   let runCheck: (() => Promise<void>) | undefined;
   let checkInFlight = false;
@@ -311,7 +313,7 @@ export function startUpdates(
   // start an unwanted download, and so we hold its cancellation token before work begins.
   autoUpdater.autoDownload = false;
   // Its on-quit install hook runs AFTER index.ts's asynchronous before-quit backend drain.
-  // Do not call quitAndInstall(): that starts the installer before the backend has stopped.
+  // Do not install any earlier: that starts the installer before the backend has stopped.
   autoUpdater.autoInstallEvent = "onQuit";
   autoUpdater.autoRunAppAfterInstall = false;
   autoUpdater.allowPrerelease = false;

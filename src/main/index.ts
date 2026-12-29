@@ -206,6 +206,9 @@ function installContentSecurityPolicy(): void {
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
+    // The name identifies the saved size, position and maximized state.
+    name: "main",
+    windowStatePersistence: true,
     width: 900,
     height: 670,
     show: false,
@@ -503,8 +506,8 @@ if (app.requestSingleInstanceLock() || process.env["NICEGAL_MULTI_INSTANCE"]) {
     updates?.stop();
     void remoteAccess.stop();
     void shutdownBackend()
-      .then(() => {
-        if (restartForUpdate) updates?.installAndRestart();
+      .then(async () => {
+        if (restartForUpdate) await updates?.installAndRestart();
       })
       .catch((error: unknown) => {
         // A locked backend binary must never be replaced by the on-quit installer.

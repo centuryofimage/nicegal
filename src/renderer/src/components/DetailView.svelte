@@ -473,8 +473,10 @@
           class={["app-toolbar-button", showMatchAreas && canShowMatchAreas && "active"]}
           type="button"
           onclick={toggleMatchAreas}
-          title={visualizeUnavailable ??
-            (showMatchAreas ? m.detail_view_hide_match_areas() : m.detail_view_show_match_areas())}
+          title={
+            visualizeUnavailable ??
+            (showMatchAreas ? m.detail_view_hide_match_areas() : m.detail_view_show_match_areas())
+          }
           aria-label={m.detail_view_visualize_match_areas()}
           aria-pressed={showMatchAreas && canShowMatchAreas}
           disabled={!canShowMatchAreas}
@@ -528,9 +530,9 @@
           type="button"
           onclick={() => void toggleFullscreen()}
           title={fullscreen ? m.detail_view_exit_fullscreen() : m.detail_view_enter_fullscreen()}
-          aria-label={fullscreen
-            ? m.detail_view_exit_fullscreen()
-            : m.detail_view_enter_fullscreen()}
+          aria-label={
+            fullscreen ? m.detail_view_exit_fullscreen() : m.detail_view_enter_fullscreen()
+          }
         >
           {#if fullscreen}
             <Minimize size={16} aria-hidden="true" />
@@ -546,12 +548,15 @@
   {#if matchRequest}
     <div class="match-bar" role="status">
       <span class="match-bar-query" title={imageQueryLabel}>
-        {#if hoveredPatch !== null}{m.detail_view_similar_to_outlined_area()}{:else if imageQuery}<ParaglideMessage
-            message={m.detail_view_matches_for}
-            inputs={{ query: imageQueryLabel }}
-          >
+        {#if hoveredPatch !== null}
+          {m.detail_view_similar_to_outlined_area()}
+        {:else if imageQuery}
+          <ParaglideMessage message={m.detail_view_matches_for} inputs={{ query: imageQueryLabel }}>
             {#snippet q({ children })}<q>{@render children?.()}</q>{/snippet}
-          </ParaglideMessage>{:else}{m.detail_view_hover_to_compare()}{/if}
+          </ParaglideMessage>
+        {:else}
+          {m.detail_view_hover_to_compare()}
+        {/if}
       </span>
       {#if imageModelName}
         <span class="match-bar-item">{imageModelName}</span>
@@ -565,16 +570,16 @@
         <span class="match-bar-item">{m.common_mapping()}</span>
       {:then result}
         {#if result.status === "ready"}
-          {#if result.map.pooled !== null && hoveredPatch === null}<span
-              class="match-bar-item match-score"
-              title={m.detail_view_pooled_score_tooltip()}
-              >{m.detail_view_match_score({
+          {#if result.map.pooled !== null && hoveredPatch === null}
+            <span class="match-bar-item match-score" title={m.detail_view_pooled_score_tooltip()}>
+              {m.detail_view_match_score({
                 score: result.map.pooled.toLocaleString(getLocale(), {
                   minimumFractionDigits: 4,
                   maximumFractionDigits: 4,
                 }),
-              })}</span
-            >{/if}
+              })}
+            </span>
+          {/if}
         {:else if result.status === "failed"}
           <span class="match-bar-item">{result.message}</span>
         {/if}

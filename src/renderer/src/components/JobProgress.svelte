@@ -81,11 +81,13 @@
         <span
           class:complete={isComplete}
           class:current={isCurrent}
-          aria-label={isCurrent
-            ? m.job_progress_phase_current_aria({ phase: phase.label })
-            : isComplete
-              ? m.job_progress_phase_complete_aria({ phase: phase.label })
-              : phase.label}
+          aria-label={
+            isCurrent
+              ? m.job_progress_phase_current_aria({ phase: phase.label })
+              : isComplete
+                ? m.job_progress_phase_complete_aria({ phase: phase.label })
+                : phase.label
+          }
         ></span>
       {/each}
     </div>
@@ -119,9 +121,11 @@
         aria-valuemin="0"
         aria-valuemax={hasMeaningfulTotal ? 100 : undefined}
         aria-valuenow={hasMeaningfulTotal ? phasePercent : undefined}
-        aria-valuetext={hasMeaningfulTotal
-          ? phaseProgress.text
-          : m.job_progress_total_unknown_text({ progress: phaseProgress.text || "0" })}
+        aria-valuetext={
+          hasMeaningfulTotal
+            ? phaseProgress.text
+            : m.job_progress_total_unknown_text({ progress: phaseProgress.text || "0" })
+        }
       >
         {#if hasMeaningfulTotal}
           <span class="progress-fill" style:width={`${phasePercent}%`}></span>
@@ -134,11 +138,11 @@
 
   {#if activeAssetPaths.length || (hasShownActiveAssets && !isTerminalJobStatus(job.status))}
     <section class="active-assets" aria-label={m.job_progress_files_aria()}>
-      <span class="active-assets-label"
-        >{activeAssetPaths.length > 1
+      <span class="active-assets-label">
+        {activeAssetPaths.length > 1
           ? m.job_progress_processing_count({ count: activeAssetPaths.length })
-          : m.job_progress_processing()}</span
-      >
+          : m.job_progress_processing()}
+      </span>
       <ul>
         {#each activeAssetPaths as path (path)}
           <li title={path}>{path.split(/[\\/]/).pop() || path}</li>
